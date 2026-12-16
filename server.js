@@ -88,6 +88,9 @@ function deal(r) {
 
 /* ---------- Partida ---------- */
 const NIGHT = +process.env.NIGHT_MS || 60000, SECRET = +process.env.SECRET_MS || 15000, PER_ALIVE = +process.env.DAY_PER_PLAYER_MS || 30000;
+const INTRO = +process.env.INTRO_MS || 5000, DEFENSE = +process.env.DEFENSE_MS || 30000, VOTING = +process.env.VOTING_MS || 30000, SETUP = +process.env.SETUP_MS || 120000;
+const LOTS = 16, CHARS = 20;
+const TRIAL = ["defense", "voting"], DAYTIME = ["day", "defense", "voting"];
 const SPY = { Cidade: POOL.Cidade.map(x => x[1]).concat("Cidadão"), "Máfia": POOL["Máfia"].map(x => x[1]), Neutro: POOL.Neutro.map(x => x[1]) };
 const CAUSA = { mafia: "assassinato pela Máfia", serial: "facadas de um Serial-Killer", lobo: "ataque de um Lobisomem", fogo: "queimaduras de um incêndio", vet: "tiro de um Veterano em alerta", emb: "emboscada na porta de casa", exec: "execução pelo Carcereiro", enf: "enforcamento pela Cidade" };
 const KILLERS = ["serial", "lobisomem", "incendiario"];
@@ -125,25 +128,25 @@ function spyRep(t, fr) {
   return shuf(KINDS.map(l => l === leal(t.role) && !fr ? real : rnd(SPY[l].filter(x => x !== real)))).join(", ");
 }
 function view(g, p) {
-  const i = idx(g, p), tally = {}, night = g.phase === "night", day = g.phase === "day", a = g.acts[i] || {}, mine = p.role;
-  if (day) Object.entries(g.votes).forEach(([v, t]) => { if (t >= 0 && g.ps[v].alive) tally[t] = (tally[t] || 0) + (g.ps[v].revealed ? 3 : 1); });
+  const i = idx(g, p), night = g.phase === "night", day = g.phase === "day", dy = DAYTIME.includes(g.phase), a = g.acts[i] || {}, mine = p.role;
   const inJail = jailed(g, p), jailer = mine === "carcereiro" && p.alive, up = p.alive && !g.win;
   /* a Máfia vê os alvos escolhidos pelos parceiros */
   const mates = night && p.alive && isMafia(mine) ? g.ps.filter(q => q !== p && q.alive && isMafia(q.role)).map(q => {
-    const s = g.acts[idx(g, q)]; return s && s.k === keyOf(g, q) && s.t >= 0 && g.ps[s.t] ? NAME[q.role] + " " + q.name + " escolheu o alvo: " + g.ps[s.t].name + "." : null; }).filter(Boolean) : [];
+    const s = g.acts[idx(g, q)]; return s && s.k === keyOf(g, q) && s.t >= 0 && g.ps[s.t] ? { p: idx(g, q), t: s.t } : null; }).filter(Boolean) : [];
   return { type: "g", phase: g.phase, left: Math.max(0, g.until - Date.now()), night: g.night, win: g.win, me: i, role: mine,
-    kind: night && !inJail ? keyOf(g, p) : null, tg: targets(g, p), pick: night ? (a.t >= 0 ? a.t : undefined) : g.votes[i], tally,
-    ps: g.ps.map(q => ({ n: q.name, a: q.alive, m: !!q.revealed,
+    kind: night && !inJail ? keyOf(g, p) : null, tg: targets(g, p), pick: night && a.t >= 0 ? a.t : null, vote: g.votes[i] || null,
+    noms: g.noms, def: g.def, tried: [...g.tried], trials: g.trials, vres: g.vres, cond: g.cond, dn: [...g.dn], ready: [...g.ready],
+    ps: g.ps.map(q => ({ n: q.name, a: q.alive, m: !!q.revealed, s: q.slot, c: q.ch,
       r: (g.win || q === p || q.revealed || p.known.has(q) || (isMafia(mine) && isMafia(q.role))) ? q.role : null })),
-    log: g.log.slice(-30), priv: p.priv.slice(-20), mates,
+    pub: g.pub, priv: p.priv.slice(-20), mates,
     died: g.phase === "secret" && p.died, now: g.phase === "secret" ? p.now : [],
-    lock: night && g.lock, jailed: inJail, silent: day && g.silent === p,
+    lock: night && g.lock, jailed: inJail, silent: dy && g.silent === p,
     jailChat: night && p.alive && g.jailNow != null && (inJail || jailer),
-    canJudge: up && day && mine === "juiz" && !p.usedJudge,
-    canReveal: up && day && mine === "prefeito" && !p.revealed,
-    canRecall: up && day && mine === "prefeito" && p.revealed && !p.usedRec,
+    canJudge: up && TRIAL.includes(g.phase) && mine === "juiz" && !p.usedJudge && g.def !== i,
+    canReveal: up && dy && mine === "prefeito" && !p.revealed,
+    canRecall: up && dy && mine === "prefeito" && p.revealed && !p.usedRec,
     canLock: up && mine === "prefeito" && p.revealed && !p.usedLock && !inJail && lockWindow(g),
-    canJail: up && day && jailer, jail: jailer ? g.jail : null, jailFail: jailer ? g.jailFail : null,
+    jail: jailer ? g.jail : null, jailNow: jailer && night ? g.jailNow : null, noExec: !!p.noExec, usedLock: p.usedLock, usedRec: p.usedRec, usedJudge: p.usedJudge, jailFail: jailer ? g.jailFail : null,
     canExec: up && night && jailer && g.jailNow != null && !p.noExec, exec: !!a.exec,
     alerts: mine === "veterano" ? p.alerts : null, alert: !!a.alert,
     match: a.k === "incendiario" && a.t === -1, wet: mine === "incendiario" ? [...g.wet] : [] };
@@ -151,31 +154,69 @@ function view(g, p) {
 const pushG = r => r.g.ps.forEach(p => { if (p.room === r) send(p, view(r.g, p)); });
 const announce = (r, ic, title, sub) => r.g.ps.forEach(p => { if (p.room === r) send(p, { type: "ann", ic, title, sub }); });
 function setTimer(r, ms) { const g = r.g; clearTimeout(g.timer); g.until = Date.now() + ms; g.timer = setTimeout(() => advance(r), ms); }
-function beginNight(r) {
-  const g = r.g; g.night++; g.phase = "night"; g.acts = {}; g.votes = {}; g.lock = false; g.silent = null;
+/* anoitecer: animação de 5s antes da noite de 60s */
+function startDusk(r) {
+  const g = r.g; g.night++; g.phase = "dusk"; g.acts = {}; g.votes = {}; g.noms = {}; g.def = null; g.lock = false; g.silent = null; g.pub = [];
   const jr = rl(g, "carcereiro"), jp = g.jail != null ? g.ps[g.jail] : null; g.jailNow = null; g.jailFail = null;
   if (jr && jp && jp.alive && jp !== jr) { if (jp.role === "veterano") g.jailFail = jp.name; else g.jailNow = g.jail; }
   g.jail = null;
-  g.log.push("🌙 Noite " + g.night + " começou.");
+  setTimer(r, INTRO); pushG(r);
+}
+function beginNight(r) {
+  const g = r.g; g.phase = "night";
   setTimer(r, NIGHT); pushG(r);
   /* fecha a janela do Lockdown na tela do Prefeito */
   const n = g.night, t = setTimeout(() => { if (r.g === g && g.phase === "night" && g.night === n) pushG(r); }, NIGHT / 2 + 50); if (t.unref) t.unref();
 }
 function beginDay(r) {
-  const g = r.g; g.phase = "day"; g.votes = {}; g.log.push("☀️ Dia " + g.night + ": discutam e votem.");
+  const g = r.g; g.phase = "day"; g.votes = {}; g.noms = {}; g.def = null; g.trials = 0; g.tried = new Set(); g.dn = new Set();
   setTimer(r, PER_ALIVE * live(g).length); pushG(r);
 }
-function finish(r, w) { const g = r.g; g.win = w; g.phase = "end"; clearTimeout(g.timer); g.log.push("🏁 Fim de jogo: venceu " + w + "."); pushG(r); return true; }
+function resumeDay(r) {
+  const g = r.g; g.phase = "day"; g.def = null; g.noms = {}; g.votes = {}; g.dn = new Set();
+  setTimer(r, g.dayLeft); pushG(r);
+}
+/* julgamento: mais de um terço dos vivos pede, até 3 por dia */
+function checkTrial(r) {
+  const g = r.g, cnt = {}, alive = live(g).length;
+  for (const v in g.noms) if (g.ps[v].alive) cnt[g.noms[v]] = (cnt[g.noms[v]] || 0) + 1;
+  if (g.trials < 3) for (const t in cnt) if (cnt[t] > alive / 3 && g.ps[t].alive && !g.tried.has(+t)) {
+    g.dayLeft = Math.max(1000, g.until - Date.now()); g.trials++; g.tried.add(+t); g.def = +t; g.noms = {}; g.votes = {}; g.dn = new Set(); g.forced = null;
+    g.phase = "defense"; setTimer(r, DEFENSE); pushG(r); return;
+  }
+  pushG(r);
+}
+const voters = g => live(g).filter(p => idx(g, p) !== g.def);
+function beginVoting(r) { const g = r.g; g.phase = "voting"; g.votes = {}; setTimer(r, VOTING); pushG(r); }
+function verdict(r) {
+  const g = r.g, d = g.ps[g.def]; let gu = 0, ino = 0, abs = 0;
+  for (const p of voters(g)) { const x = g.votes[idx(g, p)], w = p.revealed ? 3 : 1; if (x === "g") gu += w; else if (x === "i") ino += w; else abs += w; }
+  const fj = g.forced != null ? g.ps[g.forced] : null, cond = !!fj || (gu + ino > 0 && gu > (gu + ino) / 2);
+  if (cond) { d.alive = false; d.cause = "enf"; }
+  g.vres = fj ? "⚖️ O Juiz " + fj.name + " usou sua autoridade e condenou " + d.name + " sem votação. " + d.name + " foi enforcado."
+    : (cond ? d.name + " foi condenado e enforcado." : d.name + " foi considerado inocente. O dia continua.") + " Culpado: " + gu + " · Inocente: " + ino + " · Abstenções: " + abs;
+  g.forced = null; g.cond = cond; g.pub.push(g.vres); g.phase = "verdict"; setTimer(r, INTRO); pushG(r);
+}
+function afterVerdict(r) {
+  const g = r.g;
+  if (!g.cond) return resumeDay(r);
+  if (g.ps[g.def].role === "coringa") return void finish(r, "Coringa");
+  if (!checkWin(r)) startDusk(r);
+}
+function checkDn(r) { const g = r.g; if (g.phase === "day" && live(g).every(p => g.dn.has(idx(g, p)))) startDusk(r); else pushG(r); }
+function checkReady(r) { const g = r.g; if (g.phase === "setup" && live(g).every(p => g.ready.has(idx(g, p)))) startDusk(r); else pushG(r); }
+function endSetup(r) {
+  const g = r.g, free = shuf(Array.from({ length: LOTS }, (_, i) => i).filter(i => !g.ps.some(p => p.slot === i)));
+  g.ps.forEach(p => { if (p.slot == null) p.slot = free.pop(); });
+  startDusk(r);
+}
+function finish(r, w) { const g = r.g; g.win = w; g.phase = "end"; clearTimeout(g.timer); pushG(r); return true; }
 function winner(g) {
   const a = live(g), m = a.filter(p => isMafia(p.role)).length, k = a.find(p => KILLERS.includes(p.role));
   if (k) return a.length === 1 ? NAME[k.role] : null;
   return m === 0 ? "Cidade" : m >= a.length - m ? "Máfia" : null;
 }
 function checkWin(r) { const w = winner(r.g); return w ? finish(r, w) : false; }
-function hang(r, t, why) {
-  t.alive = false; t.cause = "enf"; r.g.log.push(why);
-  return t.role === "coringa" ? finish(r, "Coringa") : false;
-}
 function resolveNight(r) {
   const g = r.g, ps = g.ps, A = {}, pub = [], why = new Map();
   ps.forEach(p => { p.now = []; p.died = false; });
@@ -284,21 +325,25 @@ function resolveNight(r) {
 }
 function advance(r) {
   const g = r.g; if (!g || g.win) return;
-  if (g.phase === "night") { resolveNight(r); g.phase = "secret"; setTimer(r, SECRET); pushG(r); return; }
-  if (g.phase === "secret") { g.log.push(...g.pub); if (!checkWin(r)) beginDay(r); return; }
-  if (g.phase !== "day") return;
-  const cnt = {}; let total = 0;
-  live(g).forEach(p => { const w = p.revealed ? 3 : 1, t = g.votes[idx(g, p)]; total += w; if (t >= 0 && g.ps[t].alive) cnt[t] = (cnt[t] || 0) + w; });
-  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-  if (top && top[1] > total / 2) { const t = g.ps[top[0]]; if (hang(r, t, "⚖️ A Cidade condenou. " + t.name + " foi enforcado.")) return; }
-  else g.log.push("⚖️ A Cidade não chegou a uma decisão.");
-  if (!checkWin(r)) beginNight(r);
+  switch (g.phase) {
+    case "setup": return endSetup(r);
+    case "dusk": return beginNight(r);
+    case "night": resolveNight(r); g.phase = "secret"; setTimer(r, SECRET); return void pushG(r);
+    case "secret": if (!checkWin(r)) { g.phase = "dawn"; setTimer(r, INTRO); pushG(r); } return;
+    case "dawn": return beginDay(r);
+    case "day": return startDusk(r);
+    case "defense": return beginVoting(r);
+    case "voting": return verdict(r);
+    case "verdict": return afterVerdict(r);
+  }
 }
 function startGame(r) {
-  r.g = { ps: r.players.slice(), phase: "night", night: 0, acts: {}, votes: {}, log: [], pub: [], win: null, until: 0, timer: null,
+  const chars = shuf(Array.from({ length: CHARS }, (_, i) => i));
+  r.g = { ps: r.players.slice(), phase: "setup", night: 0, acts: {}, votes: {}, noms: {}, pub: [], win: null, until: 0, timer: null,
+    def: null, tried: new Set(), trials: 0, dn: new Set(), ready: new Set(), vres: "", cond: false, forced: null, dayLeft: 0,
     lock: false, silent: null, jail: null, jailNow: null, jailFail: null, wet: new Set() };
-  r.g.ps.forEach(p => Object.assign(p, { alive: true, priv: [], now: [], died: false, alerts: 3, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, known: new Set() }));
-  beginNight(r);
+  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, known: new Set() }));
+  setTimer(r, SETUP); pushG(r);
 }
 
 /* ---------- Salas ---------- */
@@ -315,12 +360,17 @@ function uniqueName(raw, r) {
 function leave(c) {
   const r = c.room; if (!r) return;
   const g = r.g;
-  if (g && r.started && !g.win && g.ps.includes(c) && c.alive) { c.alive = false; g.log.push("🚪 " + c.name + " saiu da partida."); }
+  if (g && r.started && !g.win && g.ps.includes(c) && c.alive) { c.alive = false; g.pub.push("🚪 " + c.name + " saiu da partida."); }
   r.players = r.players.filter(p => p !== c); c.room = null;
   if (!r.players.length) { if (g) clearTimeout(g.timer); rooms.delete(r.code); return; }
   if (r.host === c) r.host = r.players[0];
   bcast(r);
-  if (g && r.started && !g.win && !checkWin(r)) pushG(r);
+  if (g && r.started && !g.win) {
+    if (g.phase === "setup") return checkReady(r);
+    if (checkWin(r)) return;
+    if (TRIAL.includes(g.phase) && !g.ps[g.def].alive) return resumeDay(r);
+    pushG(r);
+  }
 }
 function drop(c) { clients.delete(c); leave(c); }
 
@@ -363,7 +413,7 @@ function onMsg(c, m) {
       else if (m.what === "match") { if (k !== "incendiario" || jailed(g, c)) return; a.k = k; a.t = a.t === -1 ? undefined : -1; }
       else if (m.what === "lock") {
         if (c.role !== "prefeito" || !c.revealed || c.usedLock || jailed(g, c) || !lockWindow(g)) return;
-        c.usedLock = true; g.lock = true; g.log.push("🔒 O Prefeito decretou Lockdown!");
+        c.usedLock = true; g.lock = true;
         announce(r, "🔒", "LOCKDOWN", "O Prefeito trancou a cidade: ninguém pode sair de casa esta noite."); pushG(r); return;
       }
       else { if (!targets(g, c).includes(m.target)) return; a.k = k; a.t = m.target; }
@@ -372,20 +422,37 @@ function onMsg(c, m) {
       if (isMafia(c.role)) g.ps.forEach(p => { if (p.room === r && isMafia(p.role)) send(p, view(g, p)); }); else send(c, view(g, c));
       break;
     }
+    case "house": {
+      const g = r && r.g, s = m.slot; if (!g || g.phase !== "setup" || !Number.isInteger(s) || s < 0 || s >= LOTS || g.ps.some(p => p.slot === s)) return;
+      c.slot = s; pushG(r); break;
+    }
+    case "char": {
+      const g = r && r.g, k = m.ch; if (!g || g.phase !== "setup" || !Number.isInteger(k) || k < 0 || k >= CHARS || g.ps.some(p => p.ch === k)) return;
+      c.ch = k; pushG(r); break;
+    }
+    case "ready": {
+      const g = r && r.g; if (!g || g.phase !== "setup" || c.slot == null) return;
+      g.ready.add(idx(g, c)); checkReady(r); break;
+    }
+    case "nom": {
+      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || g.trials >= 3) return;
+      const t = g.ps[m.target], i = idx(g, c); if (!t || !t.alive || t === c || g.tried.has(m.target)) return;
+      if (g.noms[i] === m.target) delete g.noms[i]; else g.noms[i] = m.target;
+      checkTrial(r); break;
+    }
     case "vote": {
-      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive) return;
-      const t = Number(m.target);
-      if (t >= 0 && (!g.ps[t] || !g.ps[t].alive || g.ps[t] === c)) return;
-      g.votes[idx(g, c)] = t >= 0 ? t : -1; pushG(r);
-      if (live(g).every(p => g.votes[idx(g, p)] !== undefined)) advance(r);
+      const g = r && r.g, i = g ? idx(g, c) : -1; if (!g || g.phase !== "voting" || !c.alive || i === g.def || g.votes[i] || !["g", "i", "a"].includes(m.v)) return;
+      g.votes[i] = m.v;
+      if (voters(g).every(p => g.votes[idx(g, p)])) verdict(r); else pushG(r);
       break;
     }
     case "judge": {
-      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "juiz" || c.usedJudge) return;
-      const t = g.ps[m.target]; if (!t || !t.alive || t === c) return;
-      c.usedJudge = true;
-      if (!hang(r, t, "⚖️ O Juiz " + c.name + " usou sua autoridade e condenou " + t.name + " sem votação.") && !checkWin(r)) beginNight(r);
-      break;
+      const g = r && r.g; if (!g || !TRIAL.includes(g.phase) || !c.alive || c.role !== "juiz" || c.usedJudge || idx(g, c) === g.def) return;
+      c.usedJudge = true; g.forced = idx(g, c); verdict(r); break;
+    }
+    case "dn": {
+      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive) return;
+      g.dn.add(idx(g, c)); checkDn(r); break;
     }
     case "jail": {
       const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "carcereiro") return;
@@ -393,20 +460,20 @@ function onMsg(c, m) {
       g.jail = g.jail === m.target ? null : m.target; send(c, view(g, c)); break;
     }
     case "reveal": {
-      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "prefeito" || c.revealed) return;
+      const g = r && r.g; if (!g || !DAYTIME.includes(g.phase) || !c.alive || c.role !== "prefeito" || c.revealed) return;
       c.revealed = true; const t = c.name + " se declarou Prefeito da Cidade! O voto do Prefeito agora vale por 3.";
-      g.log.push("👑 " + t); announce(r, "👑", "PREFEITO DECLARADO", t); pushG(r); break;
+      g.pub.push("👑 " + t); announce(r, "👑", "PREFEITO DECLARADO", t); pushG(r); break;
     }
     case "recall": {
-      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "prefeito" || !c.revealed || c.usedRec) return;
-      c.usedRec = true; g.log.push("🔔 Toque de Recolher decretado por " + c.name + ".");
-      announce(r, "🔔", "TOQUE DE RECOLHER", "Decretado por " + c.name + ": todos para casa, a noite cai agora!"); beginNight(r); break;
+      const g = r && r.g; if (!g || !DAYTIME.includes(g.phase) || !c.alive || c.role !== "prefeito" || !c.revealed || c.usedRec) return;
+      c.usedRec = true;
+      announce(r, "🔔", "TOQUE DE RECOLHER", "Decretado por " + c.name + ": todos para casa, a noite cai agora!"); startDusk(r); break;
     }
     case "chat": {
       const g = r && r.g; if (!g || g.win || !c.alive) return;
       const t = String(m.t || "").slice(0, 140); if (!t) return;
       const out = (to, ch, n) => to.forEach(p => { if (p && p.room === r) send(p, { type: "chat", ch, n, t }); });
-      if (g.phase === "day") { if (g.silent !== c) out(g.ps, "pub", c.name); }
+      if (DAYTIME.includes(g.phase) || g.phase === "verdict" || g.phase === "setup") { if (g.silent !== c) out(g.ps, "pub", c.name); }
       else if (g.phase === "night") {
         const jr = rl(g, "carcereiro");
         if (jailed(g, c)) out([c, jr], "jail", c.name);

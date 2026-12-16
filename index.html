@@ -65,8 +65,11 @@ input[type=text]:focus{border-color:var(--red);box-shadow:0 0 0 4px var(--glow)}
 .note{color:var(--muted);text-align:center;font-size:.9rem;margin:0 0 14px}
 .roomcode{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono","DejaVu Sans Mono",monospace;font-size:3rem;font-weight:700;letter-spacing:.25em;padding-left:.25em;text-align:center;color:var(--text);background:var(--bg);border:2px solid var(--line);border-radius:14px;margin:0 0 10px;user-select:all}
 .deadimg{display:block;width:min(100%,380px);max-height:30vh;object-fit:contain;margin:0 auto 10px;animation:fadein .9s ease both}
-#ogsec{z-index:40;overflow:auto;background:radial-gradient(circle at 50% 35%,#2d0b14,#040204 78%);align-items:safe center}
-body:has(#og.on) #ov{z-index:50}.ogb{margin:0 0 4px}.mfl .jail,#ogc .jail{color:#ffd27a}
+#cfb{position:fixed;left:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:16;width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.7);border:2px solid #6b5a3a;font-size:1.5rem;padding:0;display:none}
+#cfb .dot{display:none;position:absolute;right:0;top:0;width:14px;height:14px;border-radius:50%;background:#e03a4b;border:2px solid #fff}#cfb.new .dot{display:block}
+#cfp{position:fixed;left:8px;bottom:calc(132px + env(safe-area-inset-bottom,0px));width:min(88vw,330px);max-height:56vh;overflow:auto;background:rgba(24,6,8,.97);border:1.5px solid #7a2a2a;border-radius:12px;padding:10px;z-index:17;display:none;color:#f3e6c4;font-size:.85rem}
+#cfp.on{display:block}#cfp h4{margin:4px 0;color:#e03a4b}#cfp p{margin:2px 0}#cfp .jail{color:#ffd27a}.pv{color:#9be08a}
+.mfi .btn{width:auto;min-width:92px}.mfi input{background:#2a1a1a;color:#f3e6c4;border:1.5px solid #6b5a3a;border-radius:8px;padding:8px}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}
 .pl{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px;color:var(--text);text-align:left;font:inherit}
 .pl b{display:block}.pl span{font-size:.78rem;color:var(--muted)}
@@ -127,14 +130,10 @@ body:has(#og.on) #ov{z-index:50}.ogb{margin:0 0 4px}.mfl .jail,#ogc .jail{color:
 .btn.dim{opacity:.55;pointer-events:none}
 .back{width:100%;max-width:200px;margin:4px auto 0;display:flex;align-items:center;justify-content:center;font-family:"UnifrakturCook",Georgia,serif;font-size:1.05rem;color:#d8c9a4;background:var(--f-bar) center/100% 100% no-repeat;aspect-ratio:4.4;padding:0 14%;border:0}
 .spd{left:10px!important;right:auto!important}
-#mfb{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px);width:60px;height:60px;border-radius:50%;background:#000 center/cover;border:2px solid #6b5a3a;z-index:6;display:none}
-#mfp{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 124px);width:min(88vw,330px);max-height:58vh;overflow:auto;background:rgba(24,6,8,.96);border:1.5px solid #7a2a2a;border-radius:12px;padding:10px;z-index:6;display:none;color:#f3e6c4;font-size:.85rem}
+#mfb{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 50px);width:40px;height:40px;border-radius:50%;background:#000 center/cover;border:2px solid #6b5a3a;z-index:16;display:none}
+#mfp{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 96px);width:min(88vw,330px);max-height:58vh;overflow:auto;background:rgba(24,6,8,.96);border:1.5px solid #7a2a2a;border-radius:12px;padding:10px;z-index:17;display:none;color:#f3e6c4;font-size:.85rem}
 #mfp.on{display:block}#mfp img{width:48px;float:right}#mfp h4{margin:0 0 6px;color:#e03a4b}
 .mfl{margin:8px 0;max-height:22vh;overflow:auto}.mfl p{margin:2px 0}.mfi{display:flex;gap:6px}.mfi input{flex:1;min-width:0}
-#og{position:fixed;inset:0;z-index:30;background:#12090b;color:#f3e6c4;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 12px;display:none;font-size:.9rem}
-#og.on{display:block}.ogh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.plb{display:block;width:100%;text-align:left;margin:4px 0;padding:9px 12px;border-radius:10px;background:#2a1a1a;border:1.5px solid #6b5a3a;color:#f3e6c4;font-size:.95rem}.plb.pk{border-color:#9be08a}.plb:disabled{opacity:.55}
-#ogl p,#ogc p{margin:3px 0}.pv{color:#9be08a}#ogc{max-height:26vh;overflow:auto;margin:8px 0;border-top:1px solid #4a3a2a;padding-top:6px}#ogc .maf{color:#ff8a8a}
 .cfg{margin:4px 0 12px}.cfgrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.cfgrow b{min-width:64px;text-align:left}.cfgrow .step{margin:0;gap:10px}.cfgrow .step button{width:60px}.cfgrow .step output{font-size:1.4rem}.cfgfix{font-size:1.4rem;font-weight:700}.cfgfix small{font-size:.75rem;font-weight:400;opacity:.8}
 .step button{width:86px;height:35px;background:var(--f-pill) center/100% 100% no-repeat;border:0;color:#f3e6c4;font-family:"UnifrakturCook",Georgia,serif;font-size:1.4rem;line-height:1}
 .sheet h2,.rolecard h3{font-family:"UnifrakturCook",Georgia,serif}
@@ -306,7 +305,7 @@ function needName(){
   const b=$("nameBtn");b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");
 }
 /* ===== SALA ONLINE ===== */
-let NET=null,RM=null,MYROLE=null,MYTEAM=[];
+let NET=null,RM=null;
 const netSend=o=>{if(NET&&NET.readyState===1)NET.send(JSON.stringify(o))};
 function netErr(){const e=$("jm");if(e)e.textContent="Não foi possível conectar ao servidor. Abra o jogo pelo link do Render (a primeira conexão pode levar cerca de 1 minuto)."}
 function netConn(then){
@@ -314,17 +313,17 @@ function netConn(then){
   if(NET&&NET.readyState===0){NET.onopen=then;return}
   const w=NET=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
   w.onopen=then;w.onerror=netErr;w.onmessage=e=>netOn(JSON.parse(e.data));
-  w.onclose=()=>{if(NET!==w)return;NET=null;if(RM){RM=null;MYROLE=null;G=null;og.classList.remove("on");secOff();open('<h2>Conexão perdida</h2><p class="note">Você saiu da sala. Entre de novo com o código.</p><button class="btn primary" id="x">OK</button>');$("x").onclick=close}}
+  w.onclose=()=>{if(NET!==w)return;NET=null;if(RM){RM=null;onlineOff();open('<h2>Conexão perdida</h2><p class="note">Você saiu da sala. Entre de novo com o código.</p><button class="btn primary" id="x">OK</button>');$("x").onclick=close}}
 }
 function netOn(m){
-  if(m.type==="err"){const e=$("jm");if(e)e.textContent=m.msg;else{open(`<h2>Aviso</h2><p class="note">${esc(m.msg)}</p><button class="btn primary" id="x">OK</button>`);$("x").onclick=()=>RM?(MYROLE?startedView():lobbyView()):close()}return}
-  if(m.type==="role"){MYROLE=ROLES.find(r=>r.id===m.role);MYTEAM=m.team||[];return}
-  if(m.type==="g"){if(!G||G.phase!==m.phase||G.night!==m.night)OGM=null;G=m;G.at=Date.now();ogDraw();return}
+  if(m.type==="err"){const e=$("jm");if(e)e.textContent=m.msg;else{open(`<h2>Aviso</h2><p class="note">${esc(m.msg)}</p><button class="btn primary" id="x">OK</button>`);$("x").onclick=()=>RM&&!RM.started?lobbyView():close()}return}
+  if(m.type==="role")return;
+  if(m.type==="g"){onlineSync(m);return}
   if(m.type==="ann"){announce(m.ic,m.title,m.sub);return}
-  if(m.type==="chat"){OCH.push(m);ogChat();return}
-  if(m.type==="room"){RM=m;if(m.started)return;G=null;OCH=[];og.classList.remove("on");secOff();MYROLE=null;lobbyView()}
+  if(m.type==="chat"){onChat(m);return}
+  if(m.type==="room"){RM=m;if(m.started)return;onlineOff();lobbyView()}
 }
-const leaveRoom=()=>{netSend({type:"leave"});RM=null;MYROLE=null;G=null;OCH=[];og.classList.remove("on");secOff();close()};
+const leaveRoom=()=>{netSend({type:"leave"});RM=null;onlineOff();close()};
 function createRoom(){
   if(!player)return needName();
   open('<h2>Criando sala…</h2><p class="note">Conectando ao servidor (pode levar até 1 minuto na primeira vez).</p><p class="msg" id="jm"></p><button class="back" id="x">Cancelar</button>');
@@ -362,13 +361,6 @@ function lobbyView(){
   $("mm").onclick=()=>set(-1,0);$("mp").onclick=()=>set(1,0);$("nm").onclick=()=>set(0,-1);$("np").onclick=()=>set(0,1);
   const ca=$("cauto");if(ca)ca.onclick=()=>netSend({type:"cfg",auto:true});
   $("go").onclick=()=>netSend({type:"start"});
-}
-function startedView(){
-  const host=RM.host===RM.you;
-  open(roleCardHtml({role:MYROLE})+(MYTEAM.length?`<p class="note">Sua equipe: <b style="color:${COR["Máfia"]}">${MYTEAM.map(esc).join(", ")}</b></p>`:"")+
-   `<p class="note">Jogadores: ${RM.players.map(p=>esc(p.name)).join(", ")}</p>`+
-   (host?'<button class="btn primary" id="again">Voltar à sala</button>':"")+'<button class="back" id="lv">Sair da sala</button>');
-  $("lv").onclick=leaveRoom;const ag=$("again");if(ag)ag.onclick=()=>netSend({type:"again"});
 }
 /* ===== MODO TESTE ===== */
 // Papéis: adicione novos aqui, um por um. qtd(n) = quantos existem numa partida de n jogadores.
@@ -578,7 +570,7 @@ const ACT={
 const fullMoon=()=>ph(game.night).n==="Lua Cheia";
 // Habilidades que exigem sair de casa (bloqueadas pelo Lockdown)
 const LEAVE=new Set(["medico","detetive","acompanhante","chantagista","incriminador","espiao","investigador","chefe","serial","lobisomem","incendiario","encapuzado","arauto"]);
-const lockedOut=k=>!!game&&!!game.lock&&LEAVE.has(k);
+const lockedOut=k=>!!game&&!game.online&&!!game.lock&&LEAVE.has(k);
 const curT=()=>game.phase==="night"&&game.target&&!lockedOut(game.target.k)?game.target:null;
 const CAUSA={mafia:"assassinato pela Máfia",serial:"facadas de um Serial-Killer",lobo:"ataque de um Lobisomem",fogo:"queimaduras de um incêndio",vet:"tiro de um Veterano em alerta",emb:"emboscada na porta de casa",exec:"execução pelo Carcereiro",enf:"enforcamento pela Cidade"};
 // Grade: true = cai do topo até cobrir a tela; false = sobe; "reset" = some na hora
@@ -590,7 +582,7 @@ function grade(m){
 }
 function setLock(on){game.lock=on;grade(on);renderTown()}
 // Lockdown só vale nos primeiros 30s da noite
-const lockWindow=()=>!!game&&game.phase==="night"&&game.until-T()>=30000;
+const lockWindow=()=>!!game&&game.phase==="night"&&(game.online?!!(G&&G.canLock):game.until-T()>=30000);
 let annT=null;
 // Aviso grande no centro da tela por 5s (reais)
 function announce(ic,title,sub){
@@ -600,7 +592,7 @@ function announce(ic,title,sub){
 function askLock(){
   if(!lockWindow())return renderTown();
   open(`<h2>Decretar Lockdown?</h2><p class="note">Ninguém poderá sair de casa esta noite. Esta decisão é <b>irreversível</b> e o Lockdown só pode ser usado <b>uma vez por partida</b>.</p><button class="btn primary" id="lkyes">Confirmar Lockdown</button><button class="back" id="lkno">Cancelar</button>`);
-  $("lkyes").onclick=()=>{close();const m=P()[0];if(!lockWindow()||m.usedLock||!m.alive)return renderTown();m.usedLock=true;setLock(true)};
+  $("lkyes").onclick=()=>{close();if(game&&game.online)return netSend({type:"act",what:"lock"});const m=P()[0];if(!lockWindow()||m.usedLock||!m.alive)return renderTown();m.usedLock=true;setLock(true)};
   $("lkno").onclick=close;
 }
 function askRecolher(){
@@ -608,18 +600,20 @@ function askRecolher(){
   $("rcyes").onclick=()=>{close();recolher(0)};$("rcno").onclick=close;
 }
 function reveal(i){
+  if(game&&game.online)return netSend({type:"reveal"});
   const p=P()[i];if(!game||!p||!p.alive||p.role.id!=="prefeito"||p.revealed)return;
   p.revealed=true;game.evNew=true;const who=(p.me?"Você":p.name)+" se declarou Prefeito da Cidade! O voto do Prefeito agora vale por 3.";
   (game.pub=game.pub||[]).push("👑 "+who);
   announce("👑","PREFEITO DECLARADO",who);renderTown();
 }
 function recolher(i){
+  if(game&&game.online)return netSend({type:"recall"});
   const p=P()[i];if(!game||!["day","defense","voting"].includes(game.phase)||!p||!p.alive||p.role.id!=="prefeito"||!p.revealed||p.usedRec)return;
   p.usedRec=true;$("tinfo").classList.remove("on");close();startNight();
   announce("🔔","TOQUE DE RECOLHER","Decretado por "+(p.me?"você":p.name)+": todos para casa, a noite cai agora!");
 }
 function checkDn(){if(game.phase==="day"&&game.dnReady&&al().every(p=>game.dnReady.has(P().indexOf(p)))){startNight();return true}return false}
-function dnPress(i){if(!game.dnReady)return;game.dnReady.add(i);if(!checkDn())renderTown()}
+function dnPress(i){if(game.online)return netSend({type:"dn"});if(!game.dnReady)return;game.dnReady.add(i);if(!checkDn())renderTown()}
 const Q='<button class="btn dark" id="q">Sair da Partida</button>';
 const P=()=>game.players,al=()=>P().filter(p=>p.alive),mafia=p=>p.role.lealdade==="Máfia",
  rl=id=>al().find(p=>p.role.id===id),rnd=a=>a[Math.floor(Math.random()*a.length)],
@@ -637,7 +631,8 @@ function keyOf(p){
   if(p.role.id==="lobisomem"&&!fullMoon())return null;
   return ACT[p.role.id]?p.role.id:null;
 }
-function leave(){game=null;grade("reset");hideTown();close();$("tchars").innerHTML="";const a=$("anim");a.className="";a.innerHTML="";["tinfo","ttimer","tnote","ann"].forEach(i=>$(i).classList.remove("on"))}
+function leave(){if(game&&game.online)return leaveRoom();townOff()}
+function townOff(){game=null;grade("reset");hideTown();close();$("tchars").innerHTML="";const a=$("anim");a.className="";a.innerHTML="";["tinfo","ttimer","tnote","ann"].forEach(i=>$(i).classList.remove("on"))}
 const fmt=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
 function playAnim(cls,html,ms,done){
   const a=$("anim");a.className="on "+cls;
@@ -726,6 +721,7 @@ function beginVoting(){
   renderTown();
 }
 function useJudge(){
+  if(game&&game.online)return netSend({type:"judge"});
   const me=P()[0];
   if(!game||!me.alive||me.role.id!=="juiz"||me.usedJudge||game.def===0||!["defense","voting"].includes(game.phase))return;
   me.usedJudge=true;game.forced=0;verdict();
@@ -750,86 +746,127 @@ function afterVerdict(){
   game.until=T()+game.dayLeft;game.phase="day";game.def=null;
   game.dnReady=new Set();game.botDn=al().filter(p=>!p.me).map(p=>({t:T()+game.dayLeft*(.1+Math.random()*.6),b:P().indexOf(p)}));renderTown();
 }
-/* ===== PARTIDA ONLINE ===== */
-let G=null,OCH=[],OGM=null,OGR=false; /* OGM: modo do toque durante o dia: null=votar, "judge", "jail" */
-const og=document.createElement("div");og.id="og";document.body.append(og);
-og.innerHTML='<div class="ogh"><b id="ogt"></b><span><button class="btn dark" id="ogr">Meu papel</button> <button class="back" id="ogx">Sair</button></span></div><div id="ogrc"></div><div id="ogm"></div><div id="ogp"></div><div id="ogl"></div><div id="ogc"></div><div class="mfi"><select id="ogch" class="sel" style="width:auto;margin:0;display:none"><option value="maf">Máfia</option><option value="jail">Prisioneiro</option></select><input id="ogin" maxlength="140" autocomplete="off"><button class="btn dark" id="ogs">Enviar</button></div>';
-const ogsec=document.createElement("div");ogsec.id="ogsec";ogsec.style.cssText="position:fixed;inset:0;display:none;justify-content:center;text-align:center;font-family:'UnifrakturCook',Georgia,serif;color:#f3e6c4";document.body.append(ogsec);
-function secOff(){ogsec.style.display="none";ogsec.innerHTML="";ogsec.dataset.n=""}
-const isMR=id=>ROLES.find(x=>x.id===id).lealdade==="Máfia";
-const roleName=id=>ROLES.find(x=>x.id===id).nome;
-function ogChat(){const c=$("ogc");c.innerHTML=OCH.slice(-40).map(m=>`<p class="${m.ch}"><b>${m.ch==="maf"?"🩸 ":m.ch==="jail"?"⛓️ ":""}${esc(m.n)}:</b> ${esc(m.t)}</p>`).join("");c.scrollTop=1e9}
-const OGQ={chefe:"Escolha quem a Máfia vai assassinar.",medico:"Quem você quer curar? (não pode ser você)",detetive:"Quem você quer investigar?",espiao:"Qual casa você quer espionar?",incriminador:"Quem você quer incriminar?",
-  chantagista:"Quem você quer chantagear?",investigador:"De quem você quer descobrir o papel?",acompanhante:"Quem você quer distrair?",serial:"Quem você quer assassinar?",vigia:"Escolha uma casa para vigiar.",
-  medium:"Escolha um jogador morto para descobrir o papel dele.",arauto:"Escolha um jogador morto para descobrir a causa da morte.",encapuzado:"Em qual casa você quer fazer a emboscada?",
-  lobisomem:"Lua cheia! Escolha quem atacar, ou toque em você para ficar em casa e atacar quem te visitar.",incendiario:"Escolha uma casa para molhar com gasolina, ou acenda o fósforo."};
-function ogMsg(){
-  const me=G.me,alive=G.ps[me].a,r=G.role;
-  if(G.phase==="end")return `🏁 Fim de jogo: venceu ${G.win}.`;
-  if(!alive)return "Você morreu. Acompanhe a partida.";
-  if(G.phase==="secret")return "Informações secretas…";
-  if(G.phase==="night"){
-    if(G.jailed)return "Você foi preso pelo Carcereiro! Não pode sair de casa esta noite, mas pode conversar com ele.";
-    if(G.lock&&!G.tg.length)return "🔒 Lockdown! Ninguém pode sair de casa esta noite.";
-    let t=G.kind?OGQ[G.kind]:r==="mafioso"?"Você aguarda as ordens do Chefão da Máfia.":r==="lobisomem"?"Você aguarda a lua cheia para se transformar.":r==="veterano"?(G.alerts?"Você pode ficar em alerta esta noite.":"Você não tem mais alertas."):"Aguarde o amanhecer.";
-    if(r==="carcereiro")t=G.jailChat?"Converse com o seu prisioneiro e decida se vai executá-lo.":G.jailFail?"Você não conseguiu prender "+G.jailFail+".":"Você não prendeu ninguém para esta noite.";
-    return t;
+/* ===== PARTIDA ONLINE =====
+   Usa a mesma praça do Modo Teste. O servidor manda o estado; aqui ele vira um "game" local,
+   com o próprio jogador sempre na posição 0. */
+let G=null,OCH=[],ORD=[],animT=null,chatNew=false;
+const SEM_PAPEL={id:"?",nome:"",lealdade:"?",emoji:"❔"};
+const roleOf=id=>ROLES.find(x=>x.id===id)||SEM_PAPEL;
+const on_=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+const toL=s=>s==null?null:ORD.indexOf(s), toS=l=>ORD[l];
+const cfb=document.createElement("button"),cfp=document.createElement("div");
+cfb.id="cfb";cfb.setAttribute("aria-label","Chat e informações");cfb.innerHTML='💬<i class="dot"></i>';cfp.id="cfp";
+cfp.innerHTML='<h4>Chat</h4><div id="cfl" class="mfl"></div><div class="mfi"><input id="cfin" maxlength="140" autocomplete="off"><button class="btn dark" id="cfsd">Enviar</button></div><h4>Informações secretas</h4><div id="cfi"></div>';
+document.body.append(cfb,cfp);
+cfb.onclick=()=>{cfp.classList.toggle("on");mfp.classList.remove("on");chatNew=false;chatDraw()};
+{const send=()=>{const i=$("cfin"),v=i.value.trim();if(!v||i.disabled)return;netSend({type:"chat",t:v,ch:G&&G.jailChat?"jail":"pub"});i.value=""};
+ $("cfsd").onclick=send;$("cfin").onkeydown=e=>{if(e.key==="Enter")send()}}
+function chatDraw(){
+  if(!G)return;
+  const l=$("cfl");l.innerHTML=OCH.slice(-40).map(m=>`<p class="${m.ch}"><b>${m.ch==="jail"?"⛓️ ":""}${esc(m.n)}:</b> ${esc(m.t)}</p>`).join("")||'<p>Sem mensagens.</p>';l.scrollTop=1e9;
+  $("cfi").innerHTML=G.priv.slice().reverse().map(t=>`<p class="pv">🔒 ${hl(t)}</p>`).join("")||"<p>Nada até agora.</p>";
+  const alive=G.ps[G.me].a,dia=["setup","day","defense","voting","verdict"].includes(G.phase),ok=alive&&((dia&&!G.silent)||G.jailChat);
+  $("cfin").disabled=!ok;$("cfsd").disabled=!ok;
+  $("cfin").placeholder=ok?(G.jailChat?(G.jailed?"Fale com o Carcereiro…":"Fale com o prisioneiro…"):"Chat público…"):G.silent?"Você foi chantageado.":"Chat indisponível agora.";
+  cfb.classList.toggle("new",chatNew&&!cfp.classList.contains("on"));
+}
+function onChat(m){
+  if(!game||!game.online)return;
+  if(m.ch==="maf"){(game.mchat=game.mchat||[]).push(m);if(mfp.classList.contains("on")){const i=$("mfin"),v=i?i.value:"",f=document.activeElement===i;mfDraw();$("mfin").value=v;if(f)$("mfin").focus()}return}
+  OCH.push(m);chatNew=true;chatDraw();
+}
+function animOff(){clearTimeout(animT);const a=$("anim");a.className="";a.innerHTML=""}
+function onlineAnim(cls,html,ms){
+  animOff();const a=$("anim");a.className="on "+cls;a.innerHTML=`<div class="animbox" style="animation-duration:${ms}ms">${html}</div>`;animT=setTimeout(animOff,ms);
+}
+function onlineOff(){
+  G=null;OCH=[];ORD=[];chatNew=false;cfb.style.display="none";cfp.classList.remove("on");$("tspd").style.display="";
+  if(game&&game.online){animOff();townOff()}
+}
+function nightMsg(me){
+  const k=G.kind,a=k&&ACT[k];
+  if(G.jailed)return "Você foi preso pelo Carcereiro! Você não pode sair de casa esta noite, mas pode conversar com o Carcereiro (💬).";
+  if(!me.alive)return "Você está fora da partida. Acompanhe a noite.";
+  if(G.match)return "Você vai acender o fósforo esta noite. (Toque em uma casa para jogar gasolina em vez disso.)";
+  if(a)return a.t+(G.pick!=null?" Alvo escolhido: "+G.ps[G.pick].n+". Você pode mudar até o fim da noite.":" Toque na casa do alvo.");
+  const id=me.role.id;
+  if(id==="carcereiro")return game.jailNow!=null?"Você prendeu "+P()[game.jailNow].name+". Converse com ele (💬) e decida se vai executá-lo.":G.jailFail?"Você não conseguiu prender "+G.jailFail+".":"Você não prendeu ninguém para esta noite.";
+  if(id==="prefeito"&&me.revealed&&!me.usedLock)return "Você pode decretar o Lockdown: ninguém poderá sair de casa esta noite.";
+  if(id==="veterano")return G.alert?"Você ficará em alerta esta noite: ninguém pode matá-lo, e quem entrar na sua casa levará um tiro.":me.alerts>0?"Você pode ficar em alerta esta noite. Restam "+me.alerts+" alertas. Toque no botão de alerta.":"Você não tem mais alertas.";
+  if(id==="mafioso")return "Você aguarda as ordens do Chefão da Máfia.";
+  if(id==="lobisomem")return "Você aguarda a lua cheia para se transformar.";
+  return "Você dorme enquanto a noite passa.";
+}
+function onlineSync(m){
+  const first=!game||!game.online;
+  if(first){
+    if(game)townOff();close();setSpeed(1);
+    ORD=[m.me,...m.ps.map((_,i)=>i).filter(i=>i!==m.me)];
+    game={online:true,players:ORD.map((_,i)=>({me:i===0,house:"casa1"})),night:0,phase:"setup",cur:null};
+    $("tchars").innerHTML="";$("tbg").style.backgroundImage=`url(${MAP})`;$("town").classList.add("on");lock(true);
+    $("tspd").style.display="none";cfb.style.display="block";
   }
-  if(OGM==="judge")return "⚖️ Toque em quem você quer condenar sem votação.";
-  if(OGM==="jail")return "⛓️ Toque em quem você quer prender esta noite (toque de novo para soltar).";
-  return (G.silent?"✉️ Você foi chantageado e não pode falar hoje. ":"")+"Toque em quem você quer condenar. A maioria dos votos dos vivos decide.";
+  const prev=G,changed=!prev||prev.phase!==m.phase||prev.night!==m.night;G=m;G.at=Date.now();
+  G.ps.forEach((_,s)=>{
+    const q=G.ps[s],p=P()[toL(s)],nm=NAMES.find(x=>x[0]===q.n);
+    Object.assign(p,{name:q.n,tag:nm?nm[1]:"",alive:q.a,role:q.r?roleOf(q.r):SEM_PAPEL,revealed:q.m,slot:q.s,ch:q.c});
+  });
+  const me=P()[0],st=m.phase,set=a=>new Set(a.map(toL));
+  Object.assign(me,{alerts:m.alerts||0,usedLock:m.usedLock,usedRec:m.usedRec,usedJudge:m.usedJudge,noExec:m.noExec});
+  game.night=m.night;game.until=T()+m.left;game.phase=["dusk","secret","dawn"].includes(st)?"anim":st;
+  game.idx=st==="setup"?0:["dusk","night","secret"].includes(st)?2*m.night-1:2*m.night;
+  game.noms={};for(const v in m.noms)game.noms[toL(+v)]=toL(m.noms[v]);
+  Object.assign(game,{def:toL(m.def),tried:set(m.tried),trials:m.trials,vres:m.vres,cond:m.cond,pub:m.pub,ready:set(m.ready),dnReady:set(m.dn),
+    votes:m.vote?{0:m.vote}:{},jail:toL(m.jail),jailNow:toL(m.jailNow),wet:set(m.wet),mkn:set(m.ps.map((q,i)=>q.r?i:-1).filter(i=>i>=0))});
+  const acts={alerta:m.alert,executar:m.exec};if(m.kind&&m.pick!=null)acts[m.kind]=toL(m.pick);game.acts=acts;
+  const tg=set(m.tg),k=m.kind;
+  game.target=k&&ACT[k]&&st==="night"?{k,me,a:{t:ACT[k].t,dead:ACT[k].dead,ok:p=>tg.has(P().indexOf(p))}}:null;
+  /* ícones dos alvos: o meu e, para a Máfia, o dos parceiros */
+  game.marks=[];game.mates=[];
+  if(st==="night"&&me.alive){
+    if(k&&m.pick!=null)game.marks.push({ix:toL(m.pick),ic:IMG[me.role.id]||MARK[k],g:MARKG[k]||"120,255,160"});
+    for(const x of m.mates){const q=P()[toL(x.p)],t=toL(x.t);game.marks.push({ix:t,ic:IMG[q.role.id],g:MARKG[q.role.id]||MARKG.chefe});game.mates.push(q.role.nome+" "+q.name+" escolheu o alvo: "+P()[t].name+".")}
+  }
+  game.nmsg=nightMsg(me)+(st==="night"&&G.wet.length&&me.role.id==="incendiario"?" Casas molhadas: "+G.wet.length+".":"");
+  P().forEach((p,i)=>{if(p.slot!=null&&(!p.cs||p.atSlot!==p.slot)&&!["night","secret"].includes(st)){p.atSlot=p.slot;chOut(i,0)}});
+  if(changed){
+    $("tinfo").classList.remove("on");
+    if(st!=="setup")animOff();
+    if(["dusk","secret","defense"].includes(st))close();
+    if(st==="dusk"){const f=ph(m.night);grade("reset");onlineAnim("night",`<div class="em">${f.e}</div><div class="big">Noite ${m.night}</div><div class="sub">${f.n}</div>`,m.left)}
+    if(st==="night"){P().forEach((p,i)=>{if(p.slot==null)return;p.alive?chSleep(i):chSet(i,{vis:false})});grade("reset");if(m.jailed)grade(true)}
+    if(st==="secret"){grade("reset");onlineAnim("secret",secretHtml(m.now,m.died,1),m.left)}
+    if(st==="dawn")onlineAnim("day",`<div class="em">☀️</div><div class="big">Dia ${m.night+1}</div>`,m.left);
+    if(st==="day"&&(!prev||prev.phase==="dawn")){game.evOpen=false;game.evNew=true;P().forEach((p,i)=>{if(p.slot!=null)p.alive?chWake(i):chSet(i,{vis:false})})}
+    if(st==="defense")chSet(game.def,{x:PLAZA.x,y:PLAZA.y,vis:true,ms:3000});
+    if(st==="verdict"){if(m.cond){chSet(game.def,{x:GST.x,y:GST.y,vis:true,ms:1500});P()[game.def].cs.hangAt=T()+1600}else chOut(game.def,3000)}
+  }
+  if(st==="night"&&m.lock&&(changed||!prev.lock))grade(true);
+  game.lock=m.lock;
+  renderTown();chatDraw();
+  if(first){onlineAnim("day",`<div class="em">☀️</div><div class="big">Dia 1</div>`,3000);openRole()}
+  if(st==="end"&&changed)onlineEnd();
 }
-function ogDraw(){
-  if(!og.classList.contains("on")){close();og.classList.add("on");ogChat()}
-  const me=G.me,P=G.ps,night=G.phase==="night",day=G.phase==="day",end=G.phase==="end",alive=P[me].a,host=RM&&RM.host===RM.you;
-  if(G.phase==="secret"){
-    if(ogsec.dataset.n!==String(G.night)){ogsec.dataset.n=G.night;close();ogsec.style.display="flex";
-      ogsec.innerHTML=`<div class="animbox" style="animation-duration:${G.left}ms;margin:auto">${secretHtml(G.now,G.died,1)}</div>`}
-  }else secOff();
-  const bt=(id,t,on)=>`<button class="btn dark ogb ${on?"on":""}" id="${id}">${t}</button> `;
-  let b="";
-  if(day&&alive)b+=bt("ogab","Abster-se");
-  if(G.canJudge)b+=bt("ogj",OGM==="judge"?"Cancelar":"⚖️ Condenar sem votação");
-  if(G.canJail)b+=bt("ogjl",OGM==="jail"?"Voltar à votação":"⛓️ Prender");
-  if(G.canReveal)b+=bt("ogrv","👑 Declarar-se Prefeito");
-  if(G.canRecall)b+=bt("ogrec","🔔 Toque de Recolher");
-  if(G.canLock)b+=bt("oglk","🔒 Lockdown");
-  if(G.canExec)b+=bt("ogex",G.exec?"✅ Cancelar execução":"⚖️ Executar prisioneiro");
-  if(night&&G.kind==="incendiario")b+=bt("ogmt",G.match?"✅ Não acender":"🔥 Acender fósforo");
-  if(night&&alive&&G.role==="veterano"&&G.alerts>0)b+=bt("ogal",(G.alert?"✅ Em alerta":"🛡️ Ficar em alerta")+" ("+G.alerts+")");
-  if(end&&host)b+='<button class="btn primary" id="ogag">Voltar à sala</button>';
-  $("ogm").innerHTML=`<p>${hl(ogMsg())}</p>`+(night&&G.alert?"<p>Ninguém pode matá-lo, e quem entrar na sua casa levará um tiro.</p>":"")+(night&&G.match?"<p>Você vai acender o fósforo esta noite.</p>":"")+(G.canJail&&G.jail!=null?`<p>Você vai prender ${esc(P[G.jail].n)} esta noite.</p>`:"")+G.mates.map(t=>`<p>${hl(t)}</p>`).join("")+b;
-  $("ogp").innerHTML=P.map((q,i)=>{
-    const can=alive&&!end&&((night&&G.tg.includes(i))||(day&&q.a&&i!==me));
-    const sel=day&&OGM==="jail"?G.jail===i:G.pick===i;
-    return `<button class="plb ${sel?"pk":""}" data-i="${i}" ${can?"":"disabled"}>${q.m?"👑 ":""}${esc(q.n)}${i===me?" (você)":""}${q.a?"":" ✝"}${q.r?" — "+roleName(q.r):""}${sel?" ✅":""}${G.wet.includes(i)?" ⛽":""}${day&&G.tally[i]?" ⚖️"+G.tally[i]:""}</button>`}).join("");
-  $("ogl").innerHTML=G.priv.slice().reverse().map(t=>`<p class="pv">🔒 ${esc(t)}</p>`).join("")+G.log.slice().reverse().map(t=>`<p>${esc(t)}</p>`).join("");
-  const maf=night&&isMR(G.role)&&!G.jailed,two=alive&&maf&&G.jailChat;
-  const chat=alive&&!end&&((day&&!G.silent)||maf||(night&&G.jailChat));$("ogin").disabled=!chat;$("ogs").disabled=!chat;
-  $("ogch").style.display=two?"block":"none";
-  $("ogin").placeholder=!chat?(G.silent?"Você foi chantageado.":"Chat indisponível agora."):!night?"Chat público…":G.jailed?"Fale com o Carcereiro…":maf?"Chat da Máfia…":"Fale com o prisioneiro…";
-  document.querySelectorAll("#ogp .plb").forEach(x=>x.onclick=()=>{const t=+x.dataset.i;
-    if(night)netSend({type:"act",target:t});
-    else if(OGM==="judge"){OGM=null;netSend({type:"judge",target:t})}
-    else if(OGM==="jail")netSend({type:"jail",target:t});
-    else netSend({type:"vote",target:t})});
-  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-  on("ogab",()=>netSend({type:"vote",target:-1}));
-  on("ogj",()=>{OGM=OGM==="judge"?null:"judge";ogDraw()});
-  on("ogjl",()=>{OGM=OGM==="jail"?null:"jail";ogDraw()});
-  on("ogrv",()=>netSend({type:"reveal"}));
-  on("ogrec",()=>{open('<h2>Decretar Toque de Recolher?</h2><p class="note">A noite cai na hora, interrompendo a votação. Só pode ser usado <b>uma vez por partida</b>.</p><button class="btn primary" id="cy">Confirmar</button><button class="back" id="cn0">Cancelar</button>');$("cy").onclick=()=>{close();netSend({type:"recall"})};$("cn0").onclick=close});
-  on("oglk",()=>{open('<h2>Decretar Lockdown?</h2><p class="note">Ninguém poderá sair de casa esta noite. Só pode ser usado <b>uma vez por partida</b>.</p><button class="btn primary" id="cy">Confirmar Lockdown</button><button class="back" id="cn0">Cancelar</button>');$("cy").onclick=()=>{close();netSend({type:"act",what:"lock"})};$("cn0").onclick=close});
-  on("ogex",()=>netSend({type:"act",what:"exec"}));
-  on("ogmt",()=>netSend({type:"act",what:"match"}));
-  on("ogal",()=>netSend({type:"act",what:"alert"}));
-  on("ogag",()=>netSend({type:"again"}));
+/* botões da praça que, online, avisam o servidor */
+function onlineBind(){
+  on_("talert",()=>netSend({type:"act",what:"alert"}));on_("tmatch",()=>netSend({type:"act",what:"match"}));on_("texe",()=>netSend({type:"act",what:"exec"}));
+  on_("vi",()=>netSend({type:"vote",v:"i"}));on_("vg",()=>netSend({type:"vote",v:"g"}));on_("va",()=>netSend({type:"vote",v:"a"}));
+  if(game.phase==="end"){$("tbar").innerHTML='<button class="btn" id="tres">Resultado</button>';on_("tres",onlineEnd)}
 }
-$("ogr").onclick=()=>{OGR=!OGR;$("ogrc").innerHTML=OGR&&G?roleCardHtml({role:ROLES.find(x=>x.id===G.role)}):""};
-$("ogx").onclick=leaveRoom;
-{const send=()=>{const i=$("ogin"),v=i.value.trim();if(!v||i.disabled)return;netSend({type:"chat",t:v,ch:$("ogch").style.display==="none"?(G&&G.jailChat?"jail":"maf"):$("ogch").value});i.value=""};
- $("ogs").onclick=send;$("ogin").onkeydown=e=>{if(e.key==="Enter")send()}}
-setInterval(()=>{if(G&&og.classList.contains("on")){const moon=G.phase==="night"?" "+ph(G.night).e+" "+ph(G.night).n:"";const s=Math.max(0,Math.ceil((G.at+G.left-Date.now())/1000));$("ogt").textContent=G.phase==="end"?"🏁 Fim":(G.phase==="night"?"🌙 Noite ":G.phase==="secret"?"🤫 Noite ":"☀️ Dia ")+G.night+moon+" · "+s+"s"}},500);
+function onlineTapBind(i){
+  const el=$("tinfo"),go=o=>{el.classList.remove("on");netSend(o)};
+  on_("tpick",()=>go({type:"act",target:toS(i)}));on_("tjul",()=>go({type:"nom",target:toS(i)}));on_("tjail",()=>go({type:"jail",target:toS(i)}));
+}
+function onlineEnd(){
+  const w=G.win,me=P()[0],host=RM&&RM.host===RM.you;
+  const isW=p=>w==="Coringa"?p.role.id==="coringa":w==="Serial-Killer"?p.role.id==="serial":w==="Lobisomem"?p.role.id==="lobisomem":w==="Incendiário"?p.role.id==="incendiario":p.role.lealdade===w;
+  const row=p=>`<div class="erow ${p.me?"me":""}"><img src="${CH[p.ch].s[0]}" alt=""><div><b>${esc(p.name)}${p.me?" (você)":""}${p.alive?"":" ✝"}</b><span style="color:${COR[p.role.lealdade]}">${p.role.nome}</span></div></div>`;
+  const W=P().filter(isW),L=P().filter(p=>!isW(p)),col=COR[w]||COR.Neutro;
+  const tit={Coringa:"🃏 O Coringa venceu!","Serial-Killer":"🔪 O Serial-Killer venceu!",Lobisomem:"🐺 O Lobisomem venceu!","Incendiário":"🔥 O Incendiário venceu!"}[w]||"🏆 A "+w+" venceu!";
+  open(`<h2 style="color:${col}">${tit}</h2><p class="ln">${isW(me)?"Você venceu!":"Você perdeu."}</p><h3 class="eh">🏆 Vencedores</h3>${W.map(row).join("")||'<p class="note">Ninguém.</p>'}<h3 class="eh">💀 Perdedores</h3>${L.map(row).join("")||'<p class="note">Ninguém.</p>'}`+
+    (host?'<button class="btn primary" id="ogag" style="margin-top:12px">Voltar à sala</button>':'<p class="note">Aguardando o anfitrião voltar à sala…</p>')+'<button class="back" id="ogx">Sair da sala</button>');
+  on_("ogag",()=>netSend({type:"again"}));on_("ogx",leaveRoom);
+}
 function spyRep(t,fr){
   const pick=l=>rnd(ROLES.filter(r=>r.lealdade===l&&r.id!==t.role.id));
   return ["Cidade","Máfia","Neutro"].map(l=>l===t.role.lealdade&&!fr?t.role:pick(l)).sort(()=>Math.random()-.5).map(r=>r.nome).join(", ");
@@ -842,7 +879,7 @@ function mfDraw(){
   if(!game||!game.phase)return;
   mfp.innerHTML=`<img src="${IMG.mafiamenu}" alt=""><h4>Máfia</h4>`+P().filter(mafia).map(q=>`<div>${esc(q.name)}${q.me?" (você)":""} — ${esc(q.role.nome)}${q.alive?"":" ✝"}</div>`).join("")+
    `<div class="mfl">${(game.mchat||[]).map(m=>`<p><b>${esc(m.n)}:</b> ${esc(m.t)}</p>`).join("")||'<p class="note">Sem mensagens.</p>'}</div><div class="mfi"><input id="mfin" maxlength="120" autocomplete="off"><button class="btn dark" id="mfsd">Enviar</button></div>`;
-  const send=()=>{const i=$("mfin"),v=i.value.trim();if(!v||i.disabled)return;(game.mchat=game.mchat||[]).push({n:P()[0].name,t:v});mfDraw();$("mfin").focus()};
+  const send=()=>{const i=$("mfin"),v=i.value.trim();if(!v||i.disabled)return;if(game.online){netSend({type:"chat",t:v,ch:"maf"});i.value="";return}(game.mchat=game.mchat||[]).push({n:P()[0].name,t:v});mfDraw();$("mfin").focus()};
   $("mfsd").onclick=send;$("mfin").onkeydown=e=>{if(e.key==="Enter")send()};mfSync();
 }
 mfb.onclick=()=>{mfp.classList.toggle("on");mfDraw()};
@@ -857,8 +894,9 @@ function tick(){
   if(!game||!game.phase)return;
   const now=T(),st=game.phase,left=Math.max(0,game.until-now),tm=$("ttimer");
   chTick(now);
-  const txt=st==="night"?"🌙 "+fmt(left):st==="day"?`☀️ ${fmt(left)} · ⚖️ ${game.trials}/3`:st==="defense"?"🗣️ Defesa "+fmt(left):st==="voting"?"🗳️ "+fmt(left):"";
+  const txt=st==="night"?"🌙 "+fmt(left):st==="day"?`☀️ ${fmt(left)} · ⚖️ ${game.trials}/3`:st==="defense"?"🗣️ Defesa "+fmt(left):st==="voting"?"🗳️ "+fmt(left):st==="setup"&&game.online?"🏠 "+fmt(left):"";
   tm.textContent=txt;tm.classList.toggle("on",!!txt);
+  if(game.online)return;
   if(st==="day"&&game.botEv.some(e=>e.t<=now)){
     const due=game.botEv.filter(e=>e.t<=now);game.botEv=game.botEv.filter(e=>e.t>now);
     due.forEach(e=>{if(game&&game.phase==="day")botNominate(e.b)});return;
@@ -1036,7 +1074,7 @@ function chTick(now){
 function pickChar(){
   const me=P()[0],taken=new Set(P().map(p=>p.ch));
   open(`<h2>Escolha seu personagem</h2><div class="cgrid">${CH.map((c,k)=>`<button class="cc ${me.ch===k?"sel":""}" data-k="${k}" ${taken.has(k)&&me.ch!==k?"disabled":""}><img src="${c.s[0]}" alt=""><span>${c.n}</span></button>`).join("")}</div><button class="back" id="cx">Fechar</button>`);
-  sheet.querySelectorAll(".cc").forEach(b=>b.onclick=()=>{me.ch=+b.dataset.k;close();if(me.slot!=null)chOut(0,0);renderTown()});
+  sheet.querySelectorAll(".cc").forEach(b=>b.onclick=()=>{if(game.online){netSend({type:"char",ch:+b.dataset.k});close();return}me.ch=+b.dataset.k;close();if(me.slot!=null)chOut(0,0);renderTown()});
   $("cx").onclick=close;
 }
 // Marcadores de alvo da noite: reaproveitam o ícone do papel (IMG). "mafia" = ordem do Chefão. Sem ícone -> brilho verde.
@@ -1052,6 +1090,7 @@ const lock=on=>{const e=document.documentElement;if(e.classList)e.classList.togg
 function hideTown(){$("town").classList.remove("on");lock(false)}
 function build(i){
   if(game.night||game.phase!=="setup")return;
+  if(game.online)return netSend({type:"house",slot:i});
   const me=P()[0];
   if(me.slot!=null){if(!P().some(p=>p.slot===i)){me.slot=i;chOut(0,1500);renderTown()}return}
   me.slot=i;
@@ -1063,6 +1102,7 @@ function build(i){
   renderTown();
 }
 function ready(i){
+  if(game&&game.online)return netSend({type:"ready"});
   if(!game||game.night||game.phase!=="setup")return;
   game.ready.add(i);
   game.ready.size===P().length?startNight():renderTown();
@@ -1084,7 +1124,8 @@ function renderTown(){
   for(const v in game.noms||{}){if(P()[+v].alive)cnt[game.noms[v]]=(cnt[game.noms[v]]||0)+1}
   // Alvos escolhidos: cada um vê o seu; membros da Máfia veem os alvos de TODA a Máfia
   const shown=[],mo=[];
-  if(st==="night"&&me.alive&&game.acts){for(const p of(mafia(me)?al().filter(mafia):[me])){const k=keyOf(p),v=k?game.acts[k]:undefined;if(!k||v===undefined||v===null||v<0||lockedOut(k)||!P()[v])continue;shown.push({ix:v,ic:IMG[p.role.id]||MARK[k],g:MARKG[k]||"120,255,160"});if(!p.me)mo.push(p.role.nome+" "+p.name+" escolheu o alvo: "+P()[v].name+".")}}
+  if(game.online){shown.push(...game.marks);mo.push(...game.mates)}
+  else if(st==="night"&&me.alive&&game.acts){for(const p of(mafia(me)?al().filter(mafia):[me])){const k=keyOf(p),v=k?game.acts[k]:undefined;if(!k||v===undefined||v===null||v<0||lockedOut(k)||!P()[v])continue;shown.push({ix:v,ic:IMG[p.role.id]||MARK[k],g:MARKG[k]||"120,255,160"});if(!p.me)mo.push(p.role.nome+" "+p.name+" escolheu o alvo: "+P()[v].name+".")}}
   const nm=[],mk=[];
   $("tlayer").innerHTML=`<img class="bg" src="${MAP}" alt="Praça da Cidade">`+SLOTS.map((c,i)=>{
     const o=P().find(p=>p.slot===i),h=o&&boxOf(o.house,i);
@@ -1139,6 +1180,7 @@ function renderTown(){
   $("tnote").classList.toggle("low",showRev||showRec);
   {const ev=$("tev");ev.classList.toggle("on",st==="day"&&n>0);ev.classList.toggle("open",!!game.evOpen);ev.querySelector(".dot").style.display=game.evNew&&!game.evOpen?"block":"none"}
   bx("tdn",()=>dnPress(0));bx("trev",()=>reveal(0));bx("trec",askRecolher);bx("tlock",askLock);bx("texe",()=>{game.acts.executar=!game.acts.executar;renderTown()});
+  if(game.online)onlineBind();
 }
 function houseTap(i){
   const p=P()[i],me=P()[0],st=game.phase,T=curT(),ok=!!T&&(T.a.dead?!p.alive:p.alive)&&T.a.ok(p,T.me),
@@ -1146,6 +1188,7 @@ function houseTap(i){
     tried=st==="day"&&game.tried.has(i),canJ=st==="day"&&me.alive&&p.alive&&!p.me&&game.trials<3&&!tried,mine=game.noms&&game.noms[0]===i,canJail=st==="day"&&me.role.id==="carcereiro"&&me.alive&&p.alive&&!p.me;
   el.innerHTML=`<b>${esc(p.name)}${p.me?" (você)":""}${p.alive?"":" ✝"}</b><p>${esc(p.tag||"")}</p><p style="font-size:.8rem;color:#b9a77a">Casa ${p.slot+1}</p>${known?`<p>${hl("Papel: "+p.role.nome)}</p>`:""}${p.revealed?"<p>👑 Prefeito da Cidade</p>":""}${tried?"<p>⚖️ Já foi julgado hoje.</p>":""}${ok?`<button class="btn primary" id="tpick">${p.me&&T.k==="lobisomem"?"Ficar em casa":"Escolher como alvo"}</button>`:""}${canJ?`<button class="btn primary" id="tjul">${mine?"Retirar julgamento":"Julgamento"}</button>`:""}${canJail?`<button class="btn primary" id="tjail">${game.jail===i?"Soltar":"Prender"}</button>`:""}<button class="back" id="tclose">Fechar</button>`;
   el.classList.add("on");
+  if(game.online){$("tclose").onclick=()=>el.classList.remove("on");onlineTapBind(i);return}
   $("tclose").onclick=()=>el.classList.remove("on");
   if(ok)$("tpick").onclick=()=>{el.classList.remove("on");game.acts[T.k]=i;game.nmsg=T.a.t+" Alvo escolhido: "+p.name+". Você pode mudar até o fim da noite.";renderTown()};
   if(canJ)$("tjul").onclick=()=>{el.classList.remove("on");if(mine)delete game.noms[0];else game.noms[0]=i;checkTrial()};

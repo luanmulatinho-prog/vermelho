@@ -33,8 +33,10 @@ Passe o endereço `https://NOME.onrender.com` para os amigos. No plano gratuito 
 
 1. Cada pessoa abre o endereço, escolhe um nome e toca em **Criar Sala** ou **Entrar em uma Sala**.
 2. O anfitrião passa o código de 4 letras, define quantos papéis de **Máfia** (1 a 6) e **Neutro** (0 a 4) entram (a **Cidade** é o restante) e toca em **Iniciar Partida**.
-3. A partida roda no servidor: noite de 60 s (ações, chat da Máfia e do Carcereiro), 15 s de informações secretas e dia de 30 s por jogador vivo (chat público e votação). O dia termina antes se todos os vivos votarem.
-4. Todos os papéis do Modo Teste existem online. Quem morre não tem o papel revelado até o fim da partida (só a Máfia se conhece, o Prefeito declarado e o que o Médium descobrir).
+3. A partida usa a mesma praça do Modo Teste. Cada um constrói a sua casa, escolhe o personagem e toca em **Cai a Noite** (depois de 2 minutos a partida começa sozinha).
+4. Noite de 60 s, 15 s de informações secretas e dia de 30 s por jogador vivo. De dia, mais de um terço dos vivos pode levar alguém a julgamento (até 3 por dia): 30 s de defesa e até 30 s de votação.
+5. O botão 💬 abre o chat e as suas informações secretas; a Máfia tem um chat próprio.
+6. Todos os papéis do Modo Teste existem online. O papel de quem morre só aparece no fim da partida.
 
 São de 4 a 16 jogadores. A Sala de Teste continua disponível para jogar contra jogadores fictícios.
 
