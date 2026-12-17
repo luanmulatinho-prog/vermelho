@@ -162,12 +162,14 @@
     const preso = s.preso != null && ps[s.preso] && ps[s.preso].alive ? s.preso : -1;
     const K = ps.map((_, i) => habilidade(ps, noite, i));
     /* escolhas válidas: Lockdown e prisão cancelam */
+    const barrado = []; /* quem escolheu o prisioneiro */
     const A = ps.map((_, i) => {
       const t = s.escolhas[i], k = K[i];
       if (t === undefined || t === null || !k || i === preso) return null;
       if (t === -1) return k === "incendiario" ? -1 : null;
       if (!podeAlvo(k, ps, t, i)) return null;
       if (s.lock && SAEM.includes(k) && !(k === "lobisomem" && t === i)) return null;
+      if (t === preso) { barrado.push(i); return null; }
       return t;
     });
     const bloqueados = new Set();
@@ -188,6 +190,9 @@
       if (ps[t].role !== "veterano" && !msgs[t].some(m => m.startsWith("Você foi distraído"))) say(t, "Você foi distraído: sua habilidade não funcionou esta noite.");
     });
     if (preso >= 0) say(preso, "Você foi preso pelo Carcereiro e não pôde sair de casa esta noite.");
+    /* se a ordem era do Chefão, o Mafioso que iria executá-la também é avisado */
+    if (barrado.includes(ch) && ex !== ch && ex !== preso) barrado.push(ex);
+    [...new Set(barrado)].forEach(i => say(i, "Seu alvo estava aprisionado."));
     if (s.lock) aviso.push("🔒 O Prefeito decretou Lockdown: ninguém saiu de casa esta noite.");
     if (cht >= 0 && K[cht] === "chantagista" && acao(cht) !== null) { calados.push(A[cht]); aviso.push("✉️ " + ps[A[cht]].name + " foi chantageado e não poderá falar hoje."); }
 
@@ -227,7 +232,7 @@
     let dFogo = [];
     const arT = ar >= 0 && !blq(ar) ? A[ar] : null;
     if (arT === -1) {
-      dFogo = [...s.gasolina].filter(q => ps[q] && ps[q].alive && q !== ar && !imune(q) && q !== vetOn && !curado(q));
+      dFogo = [...s.gasolina].filter(q => ps[q] && ps[q].alive && q !== ar && q !== preso && !imune(q) && q !== vetOn && !curado(q));
       s.gasolina.clear(); say(ar, "Você acendeu o fósforo: as casas molhadas pegaram fogo.");
     } else if (arT !== null) { s.gasolina.add(arT); say(ar, "Você jogou gasolina na casa de " + ps[arT].name + "."); }
 
