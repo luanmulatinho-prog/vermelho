@@ -2,13 +2,15 @@
 /* Vermelho como a Lua — servidor de salas online (sem dependências).
    Serve o index.html e mantém as salas via WebSocket. */
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
+const R = require("./regras.js");
 const PORT = process.env.PORT || 3000;
 
 const server = http.createServer((req, res) => {
   if (req.url === "/healthz") { res.end("ok"); return; }
-  fs.readFile(path.join(__dirname, "index.html"), (e, d) => {
-    if (e) { res.writeHead(500); res.end("index.html não encontrado"); return; }
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  const js = req.url.split("?")[0] === "/regras.js";
+  fs.readFile(path.join(__dirname, js ? "regras.js" : "index.html"), (e, d) => {
+    if (e) { res.writeHead(500); res.end("arquivo do jogo não encontrado"); return; }
+    res.writeHead(200, { "Content-Type": (js ? "text/javascript" : "text/html") + "; charset=utf-8", "Cache-Control": "no-cache" });
     res.end(d);
   });
 });
@@ -53,80 +55,25 @@ function parse(c) {
 }
 setInterval(() => clients.forEach(c => { if (!c.socket.destroyed) c.socket.write(frame(9, Buffer.alloc(0))); }), 25000);
 
-/* ---------- Papéis (mesmas regras do Modo Teste) ---------- */
-const KINDS = ["Cidade", "Máfia", "Neutro"], MAXM = 6, MAXN = 4;
-/* [id, nome, mínimo de jogadores para entrar no sorteio automático] */
-const POOL = {
-  Cidade: [["medico", "Médico", 1], ["prefeito", "Prefeito", 1], ["detetive", "Detetive", 1], ["acompanhante", "Acompanhante", 1], ["veterano", "Veterano", 9],
-    ["medium", "Médium", 10], ["carcereiro", "Carcereiro", 10], ["vigia", "Vigia", 11], ["arauto", "Arauto", 11], ["juiz", "Juiz", 12], ["espiao", "Espião", 12]],
-  "Máfia": [["chefe", "Chefão da Máfia", 1], ["mafioso", "Mafioso", 1], ["chantagista", "Chantagista", 1], ["investigador", "Investigador", 11], ["incriminador", "Incriminador", 12], ["encapuzado", "Encapuzado", 13]],
-  Neutro: [["coringa", "Coringa", 9], ["serial", "Serial-Killer", 10], ["lobisomem", "Lobisomem", 12], ["incendiario", "Incendiário", 14]]
-};
-const ALWAYS = ["medico", "chefe", "mafioso"]; /* entram primeiro sempre que houver vaga na lealdade */
-const NAME = { cidadao: "Cidadão" }, LEAL = { cidadao: "Cidade" };
-KINDS.forEach(k => POOL[k].forEach(([id, nome]) => { NAME[id] = nome; LEAL[id] = k; }));
-const leal = id => LEAL[id], isMafia = id => LEAL[id] === "Máfia";
-const rnd = a => a[Math.floor(Math.random() * a.length)];
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function counts(r) {
-  const n = r.players.length; let m, u;
-  if (r.cfg) { m = Math.max(1, Math.min(MAXM, r.cfg.maf, n - 1)); u = Math.max(0, Math.min(MAXN, r.cfg.neu, n - 1 - m)); }
-  else { m = n >= 9 ? 3 : n >= 6 ? 2 : 1; u = n >= 8 ? 1 : 0; }
-  return { Cidade: n - m - u, "Máfia": m, Neutro: u };
-}
-function deal(r) {
-  const n = r.players.length, c = counts(r), deck = [];
-  for (const k of KINDS) {
-    const fixed = POOL[k].filter(x => ALWAYS.includes(x[0])), rest = POOL[k].filter(x => !ALWAYS.includes(x[0]));
-    /* primeiro os fixos, depois sorteia entre os liberados; se faltar, segue a ordem de liberação */
-    const order = fixed.concat(shuf(rest.filter(x => x[2] <= n)), rest.filter(x => x[2] > n).sort((a, b) => a[2] - b[2]));
-    for (let i = 0; i < c[k]; i++) deck.push(order[i] ? order[i][0] : "cidadao");
-  }
-  shuf(deck);
-  r.players.forEach((p, i) => { p.role = deck[i]; });
-}
 
 /* ---------- Partida ---------- */
 const NIGHT = +process.env.NIGHT_MS || 60000, SECRET = +process.env.SECRET_MS || 15000, PER_ALIVE = +process.env.DAY_PER_PLAYER_MS || 30000;
 const INTRO = +process.env.INTRO_MS || 5000, DEFENSE = +process.env.DEFENSE_MS || 30000, VOTING = +process.env.VOTING_MS || 30000, SETUP = +process.env.SETUP_MS || 120000;
 const LOTS = 16, CHARS = 20;
 const TRIAL = ["defense", "voting"], DAYTIME = ["day", "defense", "voting"];
-const SPY = { Cidade: POOL.Cidade.map(x => x[1]).concat("Cidadão"), "Máfia": POOL["Máfia"].map(x => x[1]), Neutro: POOL.Neutro.map(x => x[1]) };
-const CAUSA = { mafia: "assassinato pela Máfia", serial: "facadas de um Serial-Killer", lobo: "ataque de um Lobisomem", fogo: "queimaduras de um incêndio", vet: "tiro de um Veterano em alerta", emb: "emboscada na porta de casa", exec: "execução pelo Carcereiro", enf: "enforcamento pela Cidade" };
-const KILLERS = ["serial", "lobisomem", "incendiario"];
-/* habilidades que exigem sair de casa (bloqueadas pelo Lockdown) */
-const LEAVE = new Set(["medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "chefe", "serial", "lobisomem", "incendiario", "encapuzado", "arauto"]);
-const HAS_ACT = new Set(["vigia", "medico", "detetive", "acompanhante", "espiao", "serial", "medium", "lobisomem", "incendiario", "arauto"]);
-const MAFIA_ACT = ["chantagista", "incriminador", "investigador", "encapuzado"];
+const WISH = +process.env.WISH_MS || 45000;
+const isMafia = R.ehMafia;
 const live = g => g.ps.filter(p => p.alive), idx = (g, p) => g.ps.indexOf(p);
 const rl = (g, id) => g.ps.find(p => p.alive && p.role === id);
-const chief = g => rl(g, "chefe") || rl(g, "mafioso") || rl(g, "chantagista") || rl(g, "investigador") || rl(g, "encapuzado") || rl(g, "incriminador");
-const fullMoon = g => g.night % 4 === 0;
 const jailed = (g, p) => g.phase === "night" && g.jailNow === idx(g, p);
-/* qual habilidade noturna o jogador tem agora ("chefe" = quem comanda o ataque da Máfia) */
-function keyOf(g, p) {
-  if (!p.alive) return null;
-  if (isMafia(p.role)) return chief(g) === p ? "chefe" : MAFIA_ACT.includes(p.role) ? p.role : null;
-  if (p.role === "lobisomem" && !fullMoon(g)) return null;
-  return HAS_ACT.has(p.role) ? p.role : null;
-}
-function canTarget(k, t, me) {
-  if (k === "medium" || k === "arauto") return !t.alive;
-  if (!t.alive) return false;
-  if (k === "lobisomem") return true;
-  if (k === "chefe" || MAFIA_ACT.includes(k) && k !== "encapuzado") return !isMafia(t.role);
-  return t !== me;
-}
+const keyOf = (g, p) => R.habilidade(g.ps, g.night, idx(g, p));
 function targets(g, p) {
   if (g.phase !== "night") return [];
-  const k = keyOf(g, p); if (!k || jailed(g, p)) return [];
-  return g.ps.map((t, i) => canTarget(k, t, p) && (!g.lock || !LEAVE.has(k) || (k === "lobisomem" && t === p)) ? i : -1).filter(i => i >= 0);
+  const k = keyOf(g, p), i = idx(g, p); if (!k || jailed(g, p)) return [];
+  return g.ps.map((_, t) => R.podeAlvo(k, g.ps, t, i) && (!g.lock || !R.SAEM.includes(k) || (k === "lobisomem" && t === i)) ? t : -1).filter(t => t >= 0);
 }
 const lockWindow = g => g.phase === "night" && g.until - Date.now() >= NIGHT / 2;
-function spyRep(t, fr) {
-  const real = NAME[t.role];
-  return shuf(KINDS.map(l => l === leal(t.role) && !fr ? real : rnd(SPY[l].filter(x => x !== real)))).join(", ");
-}
 function view(g, p) {
   const i = idx(g, p), night = g.phase === "night", day = g.phase === "day", dy = DAYTIME.includes(g.phase), a = g.acts[i] || {}, mine = p.role;
   const inJail = jailed(g, p), jailer = mine === "carcereiro" && p.alive, up = p.alive && !g.win;
@@ -140,7 +87,7 @@ function view(g, p) {
       r: (g.win || q === p || q.revealed || p.known.has(q) || (isMafia(mine) && isMafia(q.role))) ? q.role : null })),
     pub: g.pub, priv: p.priv.slice(-20), mates,
     died: g.phase === "secret" && p.died, now: g.phase === "secret" ? p.now : [],
-    lock: night && g.lock, jailed: inJail, silent: dy && g.silent === p,
+    lock: night && g.lock, jailed: inJail, silent: dy && g.silent.has(p),
     jailChat: night && p.alive && g.jailNow != null && (inJail || jailer),
     canJudge: up && TRIAL.includes(g.phase) && mine === "juiz" && !p.usedJudge && g.def !== i,
     canReveal: up && dy && mine === "prefeito" && !p.revealed,
@@ -156,7 +103,7 @@ const announce = (r, ic, title, sub) => r.g.ps.forEach(p => { if (p.room === r) 
 function setTimer(r, ms) { const g = r.g; clearTimeout(g.timer); g.until = Date.now() + ms; g.timer = setTimeout(() => advance(r), ms); }
 /* anoitecer: animação de 5s antes da noite de 60s */
 function startDusk(r) {
-  const g = r.g; g.night++; g.phase = "dusk"; g.acts = {}; g.votes = {}; g.noms = {}; g.def = null; g.lock = false; g.silent = null; g.pub = [];
+  const g = r.g; g.night++; g.phase = "dusk"; g.acts = {}; g.votes = {}; g.noms = {}; g.def = null; g.lock = false; g.silent = new Set(); g.pub = [];
   const jr = rl(g, "carcereiro"), jp = g.jail != null ? g.ps[g.jail] : null; g.jailNow = null; g.jailFail = null;
   if (jr && jp && jp.alive && jp !== jr) { if (jp.role === "veterano") g.jailFail = jp.name; else g.jailNow = g.jail; }
   g.jail = null;
@@ -211,117 +158,25 @@ function endSetup(r) {
   startDusk(r);
 }
 function finish(r, w) { const g = r.g; g.win = w; g.phase = "end"; clearTimeout(g.timer); pushG(r); return true; }
-function winner(g) {
-  const a = live(g), m = a.filter(p => isMafia(p.role)).length, k = a.find(p => KILLERS.includes(p.role));
-  if (k) return a.length === 1 ? NAME[k.role] : null;
-  return m === 0 ? "Cidade" : m >= a.length - m ? "Máfia" : null;
-}
-function checkWin(r) { const w = winner(r.g); return w ? finish(r, w) : false; }
+function checkWin(r) { const w = R.vencedor(r.g.ps, r.g.paz); return w ? finish(r, w) : false; }
 function resolveNight(r) {
-  const g = r.g, ps = g.ps, A = {}, pub = [], why = new Map();
-  ps.forEach(p => { p.now = []; p.died = false; });
+  const g = r.g, ps = g.ps, escolhas = {}, alerta = new Set(), executar = new Set();
   /* só valem escolhas de quem ainda tem a mesma habilidade */
-  Object.entries(g.acts).forEach(([i, a]) => { const p = ps[i], k = keyOf(g, p); if (k && a.k === k && a.t !== undefined) A[k] = a.t; });
-  const say = (p, t) => { if (p) { p.now.push(t); p.priv.push("Noite " + g.night + ": " + t); } };
-  const mark = (x, c) => { if (x && !why.has(x)) why.set(x, c); };
-  const jN = g.jailNow != null && ps[g.jailNow].alive ? ps[g.jailNow] : null, lbi = ps.indexOf(rl(g, "lobisomem"));
-  if (g.lock) for (const k of LEAVE) { if (A[k] === undefined) continue; if (k === "lobisomem" && A[k] === lbi) continue; if (k === "incendiario" && A[k] === -1) continue; delete A[k]; }
-  if (jN) { const kj = keyOf(g, jN); if (kj) delete A[kj]; }
-  const T = k => A[k] === undefined ? null : ps[A[k]] || null;
-  const R = id => rl(g, id), K = p => keyOf(g, p);
-  const bl = T("acompanhante"), isB = p => !!p && p.role !== "veterano" && (p === bl || p === jN);
-  const ch = chief(g), ex = R("mafioso") || ch, med = R("medico"), det = R("detetive"), cht = R("chantagista"), ict = R("incriminador"), esp = R("espiao");
-  const inv = R("investigador"), mdm = R("medium"), arq = R("arauto"), enc = R("encapuzado"), sk = R("serial"), acc = R("acompanhante"), lb = R("lobisomem"), ar = R("incendiario"), vg = R("vigia"), jlr = R("carcereiro"), vet = R("veterano");
-  const vetAct = vet && g.acts[idx(g, vet)], vetOn = vet && vet.alerts > 0 && vetAct && vetAct.alert ? vet : null;
-  if (vetOn) vet.alerts--;
-  const framed = t => !!(ict && K(ict) === "incriminador" && !isB(ict) && T("incriminador") === t);
-  const immune = x => x.role === "chefe" || x.role === "serial" || (x.role === "lobisomem" && fullMoon(g));
-  if (bl) { say(acc, "Você distraiu " + bl.name + " esta noite."); if (bl.role !== "veterano") say(bl, "Você foi distraído: sua habilidade não funcionou esta noite."); }
-  if (jN) say(jN, "Você foi preso pelo Carcereiro e não pôde sair de casa esta noite.");
-  if (g.lock) pub.push("🔒 O Prefeito decretou Lockdown: ninguém saiu de casa esta noite.");
-  if (cht && K(cht) === "chantagista" && !isB(cht) && T("chantagista")) {
-    g.silent = T("chantagista"); pub.push("✉️ " + g.silent.name + " foi chantageado e não poderá falar hoje.");
-  }
-  const att = ch && !isB(ch) && !isB(ex) ? T("chefe") : null;
-  const cura = med && !isB(med) ? T("medico") : null;
-  const healed = x => cura === x && !x.revealed;
-  let dead = null;
-  if (att) {
-    if (cura === att) say(med, "Seu alvo foi atacado esta noite!");
-    if (healed(att) && !immune(att)) say(att, "Você foi atacado esta noite, mas foi curado!");
-    if (!immune(att) && att !== vetOn && !healed(att)) dead = att;
-  }
-  if (det && !isB(det) && T("detetive")) { const t = T("detetive"); say(det, t.name + ((leal(t.role) === "Cidade" || t.role === "chefe") && !framed(t) ? " é leal à Cidade." : " não é leal à Cidade.")); }
-  if (esp && !isB(esp) && T("espiao")) { const t = T("espiao"); say(esp, "Relatório sobre " + t.name + ": " + spyRep(t, framed(t))); }
-  if (inv && K(inv) === "investigador" && !isB(inv) && T("investigador")) { const t = T("investigador"); say(inv, t.name + " é " + NAME[t.role] + "."); }
-  if (mdm && K(mdm) === "medium" && !isB(mdm) && T("medium")) { const t = T("medium"); say(mdm, t.name + " era " + NAME[t.role] + "."); mdm.known.add(t); }
-  if (arq && K(arq) === "arauto" && !isB(arq) && T("arauto")) { const t = T("arauto"); say(arq, "Causa da morte de " + t.name + ": " + (CAUSA[t.cause] || "desconhecida") + "."); }
-  const skT = sk && !isB(sk) ? T("serial") : null;
-  let dead2 = null, dead3 = null;
-  if (skT) { if (cura === skT) say(med, "Seu alvo foi atacado esta noite!"); if (!immune(skT) && skT !== vetOn && !healed(skT)) dead2 = skT; }
-  if (acc && bl && bl.role === "serial") { dead3 = acc; say(acc, "Seu alvo era um Serial-Killer. Você foi morto."); }
-  const lbT = lb && fullMoon(g) && !isB(lb) ? T("lobisomem") : null;
-  let lbDead = [];
-  if (lbT) {
-    const act = { medico: med, detetive: det, acompanhante: acc, chantagista: cht, incriminador: ict, espiao: esp, investigador: inv, serial: sk, encapuzado: enc };
-    const visitors = x => { const v = []; for (const k in act) { const a = act[k]; if (a && a !== lb && a !== x && T(k) === x) v.push(a); } if (att === x && ex && ex !== x && ex !== lb && !v.includes(ex)) v.push(ex); return v; };
-    lbDead = lbT === lb ? visitors(lb) : [lbT, ...visitors(lbT)];
-    if (lbT !== lb && cura === lbT) say(med, "Seu alvo foi atacado esta noite!");
-  }
-  let fire = [];
-  if (ar && A.incendiario !== undefined && !isB(ar)) {
-    if (A.incendiario === -1) {
-      fire = [...g.wet].map(i => ps[i]).filter(q => q && q.alive && q !== ar && !immune(q) && q !== vetOn && !healed(q));
-      g.wet.clear(); say(ar, "Você acendeu o fósforo: as casas molhadas pegaram fogo.");
-    } else { const t = ps[A.incendiario]; if (t) { g.wet.add(A.incendiario); say(ar, "Você jogou gasolina na casa de " + t.name + "."); } }
-  }
-  let encDead = [];
-  if (enc && K(enc) === "encapuzado" && !isB(enc) && T("encapuzado")) {
-    const et = T("encapuzado"), a2 = { medico: med, detetive: det, acompanhante: acc, chantagista: cht, incriminador: ict, espiao: esp, investigador: inv, serial: sk, incendiario: ar, lobisomem: lb, arauto: arq }, vs = [];
-    for (const k in a2) { const a = a2[k]; if (a && a !== et && a !== enc && !isB(a) && K(a) === k && T(k) === et) vs.push(a); }
-    if (att === et && ex && ex !== et && ex !== enc && !isB(ex) && !vs.includes(ex)) vs.push(ex);
-    const big = vs.find(x => x.role === "serial" || (x.role === "lobisomem" && fullMoon(g)));
-    encDead = vs.filter(x => !immune(x) && x !== vetOn && !healed(x));
-    encDead.forEach(x => mark(x, "emb"));
-    if (big) { encDead.push(enc); mark(enc, big.role === "serial" ? "serial" : "lobo"); say(enc, "Alguém muito perigoso visitou o seu alvo: você morreu na emboscada."); }
-    else say(enc, encDead.length ? "Sua emboscada na casa de " + et.name + " matou: " + encDead.map(x => x.name).join(", ") + "." : "Ninguém visitou " + et.name + " durante a noite.");
-  }
-  let exeD = null;
-  if (jlr) {
-    if (g.jailFail) say(jlr, "Você não conseguiu prender " + g.jailFail + ".");
-    if (jN) {
-      say(jlr, "Você prendeu " + jN.name + " esta noite.");
-      const ja = g.acts[idx(g, jlr)];
-      if (!isB(jlr) && !jlr.noExec && ja && ja.exec) {
-        exeD = jN; mark(jN, "exec"); const lc = leal(jN.role) === "Cidade"; if (lc) jlr.noExec = true;
-        say(jlr, "Você executou " + jN.name + "." + (lc ? " Ele era leal à Cidade: você não poderá executar ninguém novamente." : ""));
-      }
-    }
-  }
-  let vetDead = [];
-  if (vetOn) {
-    const vact = { medico: med, detetive: det, acompanhante: acc, chantagista: cht, incriminador: ict, espiao: esp, investigador: inv, serial: sk, incendiario: ar, lobisomem: lb, encapuzado: enc }, vis = [];
-    for (const k in vact) { const a = vact[k]; if (a && a !== vetOn && T(k) === vetOn) vis.push(a); }
-    if (att === vetOn && ex && ex !== vetOn && !vis.includes(ex)) vis.push(ex);
-    vetDead = vis.filter(x => !immune(x));
-    const surv = vis.length - vetDead.length, rest = " Restam " + vet.alerts + " alertas.";
-    say(vet, !vis.length ? "Você ficou em alerta, mas ninguém entrou na sua casa." + rest
-      : !surv ? "Você ficou em alerta e atirou em quem entrou na sua casa." + rest
-      : vetDead.length ? "Você ficou em alerta e atirou em quem entrou na sua casa, mas " + (surv > 1 ? surv + " pessoas sobreviveram ao tiro." : "uma pessoa sobreviveu ao tiro.") + rest
-      : "Você ficou em alerta: alguém entrou na sua casa e você atirou, mas " + (surv > 1 ? "as " + surv + " pessoas sobreviveram ao tiro." : "a pessoa sobreviveu ao tiro.") + rest);
-  }
-  if (vg && K(vg) === "vigia" && !isB(vg) && T("vigia")) {
-    const t = T("vigia"), vv = { medico: med, detetive: det, acompanhante: acc, chantagista: cht, incriminador: ict, espiao: esp, investigador: inv, serial: sk, incendiario: ar, lobisomem: lb, medium: mdm, encapuzado: enc }, names = [];
-    for (const k in vv) { const a = vv[k]; if (a && a !== t && T(k) === t) names.push(a.name); }
-    if (att === t && ex && ex !== t && !names.includes(ex.name)) names.push(ex.name);
-    const k0 = K(t), tt = k0 && k0 !== "chefe" && k0 !== "vigia" ? T(k0) : null, left = (t === ex && !!att && att !== t) || (!!tt && tt !== t);
-    say(vg, t.name + (left ? " saiu de casa esta noite." : " ficou em casa esta noite.") + (names.length ? " Visitantes: " + names.join(", ") + "." : " Ninguém visitou a casa."));
-  }
-  mark(dead, "mafia"); mark(dead2, "serial"); mark(dead3, "serial"); lbDead.forEach(x => mark(x, "lobo")); fire.forEach(x => mark(x, "fogo")); vetDead.forEach(x => mark(x, "vet"));
-  const ds = [...new Set([dead, dead2, dead3, ...lbDead, ...fire, ...vetDead, ...encDead, exeD].filter(Boolean))];
-  ds.forEach(d => { d.alive = false; d.died = true; d.cause = why.get(d); pub.unshift("☠️ " + d.name + " morreu durante a noite."); });
-  if (!ds.length) pub.unshift("🌅 Ninguém morreu esta noite.");
-  g.pub = pub;
+  Object.entries(g.acts).forEach(([i, a]) => {
+    if (a.t !== undefined && a.k === keyOf(g, ps[i])) escolhas[i] = a.t;
+    if (a.alert) alerta.add(+i);
+    if (a.exec) executar.add(+i);
+  });
+  const res = R.resolverNoite({ ps, noite: g.night, escolhas, alerta, executar, lock: g.lock, preso: g.jailNow, falhaPrisao: g.jailFail, gasolina: g.wet });
+  ps.forEach((p, i) => { p.now = res.msgs[i]; p.died = false; res.msgs[i].forEach(t => p.priv.push("Noite " + g.night + ": " + t)); });
+  res.mortos.forEach(i => { ps[i].alive = false; ps[i].died = true; ps[i].cause = res.causa.get(i); });
+  res.usouAlerta.forEach(i => ps[i].alerts--);
+  res.semExec.forEach(i => { ps[i].noExec = true; });
+  res.aprendeu.forEach(([i, t]) => ps[i].known.add(ps[t]));
+  g.silent = new Set(res.calados.map(i => ps[i]));
+  g.paz = res.mortos.length ? 0 : g.paz + 1;
+  const paz = R.avisoPaz(g.paz);
+  g.pub = paz ? res.aviso.concat(paz) : res.aviso;
 }
 function advance(r) {
   const g = r.g; if (!g || g.win) return;
@@ -341,7 +196,7 @@ function startGame(r) {
   const chars = shuf(Array.from({ length: CHARS }, (_, i) => i));
   r.g = { ps: r.players.slice(), phase: "setup", night: 0, acts: {}, votes: {}, noms: {}, pub: [], win: null, until: 0, timer: null,
     def: null, tried: new Set(), trials: 0, dn: new Set(), ready: new Set(), vres: "", cond: false, forced: null, dayLeft: 0,
-    lock: false, silent: null, jail: null, jailNow: null, jailFail: null, wet: new Set() };
+    lock: false, silent: new Set(), paz: 0, jail: null, jailNow: null, jailFail: null, wet: new Set() };
   r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, known: new Set() }));
   setTimer(r, SETUP); pushG(r);
 }
@@ -349,9 +204,39 @@ function startGame(r) {
 /* ---------- Salas ---------- */
 const rooms = new Map(), LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = () => { let c; do { c = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join(""); } while (rooms.has(c)); return c; };
-const pub = (r, c) => ({ type: "room", you: c.id, code: r.code, host: r.host.id, started: r.started, custom: !!r.cfg, mx: { maf: MAXM, neu: MAXN }, counts: counts(r), players: r.players.map(p => ({ id: p.id, name: p.name })) });
+const newCfg = () => ({ modo: "classico", maf: 2, neu: 0, off: [], visivel: true, estrela: true });
+const minPlayers = r => r.cfg.modo === "custom" ? 4 : 6;
+const starOn = r => r.cfg.modo !== "custom" || r.cfg.estrela;
+/* no Clássico o sorteio é secreto; no Customizável o anfitrião decide se os outros veem */
+function pub(r, c) {
+  const o = { type: "room", you: c.id, code: r.code, host: r.host.id, started: r.started, modo: r.cfg.modo, min: minPlayers(r), players: r.players.map(p => ({ id: p.id, name: p.name })) };
+  const host = c === r.host, n = r.players.length;
+  if (r.cfg.modo === "custom" && (host || r.cfg.visivel))
+    o.custom = { counts: R.composicoes(Math.max(n, 4), r.cfg)[0], off: r.cfg.off, estrela: r.cfg.estrela, visivel: r.cfg.visivel };
+  if (host) o.problem = n >= minPlayers(r) ? R.problema(n, r.cfg) : null;
+  return o;
+}
 const bcast = r => r.players.forEach(p => send(p, pub(r, p)));
 const err = (c, msg) => send(c, { type: "err", msg });
+function stopWish(r) { if (r.wish) clearTimeout(r.wish.timer); r.wish = null; }
+/* sorteia os papéis e começa a partida (com o pedido, se houve) */
+function deal(r, wish) {
+  stopWish(r);
+  const deck = R.sortear(r.players.length, r.cfg, wish);
+  r.players.forEach((p, i) => { p.role = deck[i]; });
+  startGame(r);
+}
+/* oferece a estrela a um jogador aleatório que ainda não passou; evita quem fez o pedido na partida anterior */
+function offerWish(r) {
+  const w = r.wish, free = r.players.filter(p => !w.passed.has(p));
+  if (!free.length) return deal(r);
+  const others = free.filter(p => p.id !== r.lastWish), pool = others.length ? others : free;
+  const p = pool[Math.floor(Math.random() * pool.length)];
+  clearTimeout(w.timer); w.player = p; w.timer = setTimeout(() => { if (r.wish === w) deal(r); }, WISH);
+  r.players.forEach(q => send(q, q === p ? { type: "wish", left: WISH, options: R.opcoes(r.players.length, r.cfg) } : { type: "waiting" }));
+}
+/* volta à sala quando não dá mais para começar */
+function cancelStart(r, msg) { stopWish(r); r.started = false; bcast(r); r.players.forEach(p => { send(p, { type: "cancel" }); err(p, msg); }); }
 function uniqueName(raw, r) {
   const base = String(raw || "").trim().slice(0, 16) || "Jogador"; let n = base, i = 2;
   while (r.players.some(p => p.name === n)) n = base + " " + i++;
@@ -362,9 +247,15 @@ function leave(c) {
   const g = r.g;
   if (g && r.started && !g.win && g.ps.includes(c) && c.alive) { c.alive = false; g.pub.push("🚪 " + c.name + " saiu da partida."); }
   r.players = r.players.filter(p => p !== c); c.room = null;
-  if (!r.players.length) { if (g) clearTimeout(g.timer); rooms.delete(r.code); return; }
+  if (!r.players.length) { if (g) clearTimeout(g.timer); stopWish(r); rooms.delete(r.code); return; }
   if (r.host === c) r.host = r.players[0];
   bcast(r);
+  if (r.wish) {
+    const n = r.players.length;
+    if (n < minPlayers(r) || R.problema(n, r.cfg)) return cancelStart(r, "Alguém saiu e não há jogadores suficientes para começar.");
+    if (r.wish.player === c) offerWish(r);
+    return;
+  }
   if (g && r.started && !g.win) {
     if (g.phase === "setup") return checkReady(r);
     if (checkWin(r)) return;
@@ -379,7 +270,7 @@ function onMsg(c, m) {
   switch (m.type) {
     case "create": {
       if (r) return;
-      const nr = { code: newCode(), host: c, players: [c], cfg: null, started: false };
+      const nr = { code: newCode(), host: c, players: [c], cfg: newCfg(), started: false, wish: null, lastWish: null };
       rooms.set(nr.code, nr); c.room = nr; c.name = uniqueName(m.name, nr); bcast(nr); break;
     }
     case "join": {
@@ -388,19 +279,36 @@ function onMsg(c, m) {
       if (!t) return err(c, "Sala não encontrada. Confira o código.");
       if (t.started) return err(c, "A partida desta sala já começou.");
       if (t.players.length >= 16) return err(c, "A sala está cheia (máximo de 16).");
-      t.players.push(c); c.room = t; c.name = uniqueName(m.name, t); bcast(t); break;
+      t.players.push(c); c.room = t; c.role = null; c.name = uniqueName(m.name, t); bcast(t); break;
     }
-    case "cfg":
+    case "cfg": {
       if (!isHost || r.started) return;
-      r.cfg = m.auto ? null : { maf: Number(m.maf) || 1, neu: Number(m.neu) || 0 };
+      const f = r.cfg, n = r.players.length;
+      if (m.modo === "custom" && f.modo !== "custom") { f.modo = "custom"; f.maf = n >= 9 ? 3 : n >= 6 ? 2 : 1; f.neu = n >= 8 ? 1 : 0; }
+      else if (m.modo === "classico") f.modo = "classico";
+      else if (f.modo === "custom") {
+        if (Number.isInteger(m.maf)) f.maf = Math.max(1, Math.min(6, m.maf));
+        if (Number.isInteger(m.neu)) f.neu = Math.max(0, Math.min(4, m.neu));
+        if (R.IDS.includes(m.role)) f.off = f.off.includes(m.role) ? f.off.filter(x => x !== m.role) : f.off.concat(m.role);
+        if (typeof m.visivel === "boolean") f.visivel = m.visivel;
+        if (typeof m.estrela === "boolean") f.estrela = m.estrela;
+      }
       bcast(r); break;
+    }
     case "start": {
       if (!isHost || r.started) return;
-      if (r.players.length < 4) return err(c, "São necessários pelo menos 4 jogadores.");
-      r.started = true; deal(r);
-      const maf = r.players.filter(p => isMafia(p.role));
-      r.players.forEach(p => send(p, { type: "role", role: p.role, team: isMafia(p.role) ? maf.filter(x => x !== p).map(x => x.name) : [] }));
-      bcast(r); startGame(r); break;
+      if (r.players.length < minPlayers(r)) return err(c, "São necessários pelo menos " + minPlayers(r) + " jogadores.");
+      const why = R.problema(r.players.length, r.cfg); if (why) return err(c, why);
+      r.started = true; bcast(r);
+      if (starOn(r)) { r.wish = { player: null, passed: new Set(), timer: null }; offerWish(r); } else deal(r);
+      break;
+    }
+    case "wish": {
+      if (!r || !r.wish || r.wish.player !== c) return;
+      if (m.pass) { r.wish.passed.add(c); offerWish(r); return; }
+      const options = R.opcoes(r.players.length, r.cfg), papel = m.papel || null;
+      if (!options[m.fac] || (papel && !options[m.fac].includes(papel))) return;
+      r.lastWish = c.id; deal(r, { i: r.players.indexOf(c), fac: m.fac, papel }); break;
     }
     case "again":
       if (!isHost || !r.started || !r.g || !r.g.win) return;
@@ -473,7 +381,7 @@ function onMsg(c, m) {
       const g = r && r.g; if (!g || g.win || !c.alive) return;
       const t = String(m.t || "").slice(0, 140); if (!t) return;
       const out = (to, ch, n) => to.forEach(p => { if (p && p.room === r) send(p, { type: "chat", ch, n, t }); });
-      if (DAYTIME.includes(g.phase) || g.phase === "verdict" || g.phase === "setup") { if (g.silent !== c) out(g.ps, "pub", c.name); }
+      if (DAYTIME.includes(g.phase) || g.phase === "verdict" || g.phase === "setup") { if (!g.silent.has(c)) out(g.ps, "pub", c.name); }
       else if (g.phase === "night") {
         const jr = rl(g, "carcereiro");
         if (jailed(g, c)) out([c, jr], "jail", c.name);
