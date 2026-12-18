@@ -47,9 +47,18 @@ Passe o endereço `https://NOME.onrender.com` para os amigos. No plano gratuito 
 ## Vitória
 
 - **Coringa:** ser enforcado em julgamento.
+- **Xerife Corrupto:** matar com as suas balas o Chefão da Máfia (quem for o líder no momento do tiro) e um papel institucional da Cidade (Detetive, Prefeito, Xerife ou Carcereiro). Enquanto estiver vivo e com bala, a Máfia não vence por maioria.
 - **Serial-Killer, Lobisomem ou Incendiário:** ser o único vivo. O Serial-Killer e o Incendiário também vencem se sobrarem só eles e o Chefão.
 - **Cidade:** eliminar a Máfia e os assassinos neutros, ou passar 4 noites seguidas sem mortes.
-- **Máfia:** igualar ou superar os demais, sem assassinos neutros vivos e sem a Cidade ter como eliminar um mafioso (Veterano com alerta, Carcereiro que ainda executa, Juiz ou Prefeito com gente suficiente para um julgamento).
+- **Máfia:** igualar ou superar os demais, sem assassinos neutros vivos e sem a Cidade ter como eliminar um mafioso (Veterano com alerta, Carcereiro que ainda executa, Xerife com a bala, Juiz ou Prefeito com gente suficiente para um julgamento).
+
+## Papéis novos
+
+- **Xerife (Cidade, único, categoria Ataque):** uma bala, só de dia. O tiro mostra a todos o papel da vítima por 10 s e toca o toque de recolher na hora. Se matar alguém leal à Cidade, tem 70% de chance de se matar por culpa na noite seguinte. Vê os alvos da Máfia nas informações secretas e o Médico não o protege depois do tiro.
+- **Xerife Corrupto (Neutro, único):** faz uma revista noturna em até 3 casas (descobre só se há o Chefão entre elas) e tem duas balas, com a mesma mensagem do Xerife. Para o Espião, os dois aparecem como "Xerife, Xerife Corrupto".
+- **Guarda-Costas (Cidade, único, categoria Proteção):** protege uma pessoa. Se o alvo for atacado, morre no lugar e leva o atacante (se não for imune). Lobisomem e fogo do Incendiário matam os dois. Se um Encapuzado visitar o alvo, o Guarda-Costas o mata sem morrer. O tiro do Veterano não conta como ataque.
+
+Também mudou: o Serial-Killer não é mais imune à noite, e o Lobisomem aparece como leal à Cidade para o Detetive, exceto nas noites de lua cheia.
 
 A Sala de Teste continua disponível para jogar contra jogadores fictícios (de 6 a 16).
 
