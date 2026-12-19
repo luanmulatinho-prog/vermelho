@@ -55,7 +55,7 @@ Passe o endereço `https://NOME.onrender.com` para os amigos. No plano gratuito 
 ## Papéis novos
 
 - **Xerife (Cidade, único, categoria Ataque):** uma bala, só de dia. O tiro mostra a todos o papel da vítima por 10 s e toca o toque de recolher na hora. Se matar alguém leal à Cidade, tem 70% de chance de se matar por culpa na noite seguinte. Vê os alvos da Máfia nas informações secretas e o Médico não o protege depois do tiro.
-- **Xerife Corrupto (Neutro, único):** faz uma revista noturna em até 3 casas (descobre só se há o Chefão entre elas) e tem duas balas, com a mesma mensagem do Xerife. Para o Espião, os dois aparecem como "Xerife, Xerife Corrupto".
+- **Xerife Corrupto (Neutro, único):** faz uma revista noturna em até 3 casas (descobre só se há o Chefão entre elas; cada casa revistada conta como uma visita) e tem duas balas, com a mesma mensagem do Xerife. Para o Espião, os dois aparecem como "Xerife, Xerife Corrupto".
 - **Guarda-Costas (Cidade, único, categoria Proteção):** protege uma pessoa. Se o alvo for atacado, morre no lugar e leva o atacante (se não for imune). Lobisomem e fogo do Incendiário matam os dois. Se um Encapuzado visitar o alvo, o Guarda-Costas o mata sem morrer. O tiro do Veterano não conta como ataque.
 
 Também mudou: o Serial-Killer não é mais imune à noite, e o Lobisomem aparece como leal à Cidade para o Detetive, exceto nas noites de lua cheia.

@@ -259,8 +259,8 @@
     todos("acompanhante").forEach(a => { if (sk >= 0 && A[a] === sk && a !== preso) { dAcomp.push(a); say(a, "Seu alvo era um Serial-Killer. Você foi morto."); } });
 
     /* quem foi até a casa x (entre as habilidades listadas) */
-    const visitas = (x, ks, soLivres) => ps.map((_, i) => i).filter(i => i !== x && A[i] === x && ks.includes(K[i]) && (!soLivres || !blq(i)));
-    const BASE = ["guarda", "medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "serial", "encapuzado"];
+    const visitas = (x, ks, soLivres) => ps.map((_, i) => i).filter(i => i !== x && (A[i] === x || (R3[i] && R3[i].includes(x))) && ks.includes(K[i]) && (!soLivres || !blq(i)));
+    const BASE = ["guarda", "medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "serial", "encapuzado", "xerifec"];
     const comMafia = (v, x, fora) => { if (att === x && ex >= 0 && ex !== x && ex !== fora && !v.includes(ex)) v.push(ex); return v; };
 
     let dLobo = [];
