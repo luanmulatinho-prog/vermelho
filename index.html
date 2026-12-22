@@ -365,6 +365,10 @@ function netConn(then){
 }
 function netOn(m){
   if(m.type==="err"){const e=$("jm");if(e)e.textContent=m.msg;else{open(`<h2>Aviso</h2><p class="note">${esc(m.msg)}</p><button class="btn primary" id="x">OK</button>`);$("x").onclick=()=>RM&&!RM.started?lobbyView():close()}return}
+  if(m.type==="god"){close();wishOff();godView(m);return}
+  if(m.type==="godsetup"){close();wishOff();godSetup(m);return}
+  if(m.type==="room"&&!m.started)godOff();
+  if(m.type==="cancel")godOff();
   if(m.type==="wish"){wishShow(m);return}
   if(m.type==="waiting"){if(estrela.className!=="on"||!estrela.querySelector("#ew"))wishWait();return}
   if(m.type==="cancel"){wishOff();return}
@@ -374,7 +378,7 @@ function netOn(m){
   if(m.type==="chat"){onChat(m);return}
   if(m.type==="room"){RM=m;if(m.started)return;onlineOff();lobbyView()}
 }
-const leaveRoom=()=>{netSend({type:"leave"});RM=null;onlineOff();close()};
+const leaveRoom=()=>{godOff();netSend({type:"leave"});RM=null;onlineOff();close()};
 function createRoom(){
   if(!player)return needName();
   open('<h2>Criando sala…</h2><p class="note">Conectando ao servidor (pode levar até 1 minuto na primeira vez).</p><p class="msg" id="jm"></p><button class="back" id="x">Cancelar</button>');
@@ -399,7 +403,8 @@ const limiteTxt=id=>"Limite: "+REGRAS.limite(id);
 /* v = {modo, host, n, custom:{counts,off,estrela,visivel}|null, online} */
 function cfgHtml(v){
   const tab=(id,t,on)=>v.host?`<button class="mtab ${on?"on":""}" id="${id}">${t}</button>`:on?`<span class="mtab on">${t}</span>`:"";
-  let h=`<div class="cfg"><div class="mtabs">${tab("mcl","Clássico",v.modo==="classico")}${tab("mcu","Customizável",v.modo==="custom")}</div>`;
+  let h=`<div class="cfg"><div class="mtabs">${tab("mcl","Clássico",v.modo==="classico")}${tab("mcu","Customizável",v.modo==="custom")}${v.online?tab("mde","Deus",v.modo==="deus"):""}</div>`;
+  if(v.modo==="deus")return h+'<p class="note">Deus não joga, escolhe os papéis e observa tudo. Até 16 jogadores, além de Deus.</p></div>';
   if(v.modo==="classico")return h+`<p class="note">A quantidade de cada facção é sorteada em segredo.${v.online?"<br>🌠 A Estrela Cadente está ligada.":""}</p></div>`;
   const c=v.custom;
   if(!c)return h+'<p class="note">O anfitrião ocultou as configurações desta partida.</p></div>';
@@ -416,7 +421,7 @@ function cfgHtml(v){
 function cfgBind(v,envia){
   if(!v.host)return;
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-  on("mcl",()=>envia({modo:"classico"}));on("mcu",()=>envia({modo:"custom"}));
+  on("mcl",()=>envia({modo:"classico"}));on("mcu",()=>envia({modo:"custom"}));on("mde",()=>envia({modo:"deus"}));
   const c=v.custom;if(!c||v.modo!=="custom")return;
   const k=c.counts,n=Math.max(v.n,4),set=(dm,du)=>{const m=k["Máfia"]+dm,u=k.Neutro+du;if(m<1||m>6||u<0||u>4||n-m-u<1)return;envia({maf:m,neu:u})};
   on("mm",()=>set(-1,0));on("mp",()=>set(1,0));on("nm",()=>set(0,-1));on("np",()=>set(0,1));
@@ -427,14 +432,58 @@ function lobbyView(){
   const host=RM.host===RM.you,n=RM.players.length,hn=RM.players.find(p=>p.id===RM.host).name,top=sheet.querySelector(".roomcode")&&ov.classList.contains("open")?sheet.scrollTop:0;
   const v={modo:RM.modo,host,n,custom:RM.custom||null,online:true};
   open(`<h2>Sala</h2><div class="roomcode">${RM.code}</div><p class="note">Passe este código aos amigos. Anfitrião: <b>${esc(hn)}</b></p>
-   <div class="plist">${RM.players.map(p=>`<div class="pl ${p.id===RM.you?"me":""}"><b>${esc(p.name)}${p.id===RM.you?" (você)":""}</b><span>${p.id===RM.host?"anfitrião":""}</span></div>`).join("")}</div>
-   <p class="note">${n} jogador${n>1?"es":""} · de ${RM.min} a 16</p>${cfgHtml(v)}
+   <div class="plist">${RM.players.map(p=>`<div class="pl ${p.id===RM.you?"me":""}"><b>${esc(p.name)}${p.id===RM.you?" (você)":""}</b><span>${p.id===RM.host?"anfitrião":""}${RM.modo==="deus"?p.id===RM.deus?" 👁️ Deus":host?` <button class="chip" data-deus="${p.id}">tornar Deus</button>`:"":""}</span></div>`).join("")}</div>
+   <p class="note">${n} jogador${n>1?"es":""} · de ${RM.min} a ${RM.modo==="deus"?17:16}</p>${cfgHtml(v)}
    <p class="msg" id="jm">${host&&RM.problem?esc(RM.problem):""}</p>
    ${host?'<button class="btn primary" id="go">Iniciar Partida</button>':'<p class="note">Aguardando o anfitrião iniciar…</p>'}
    <button class="back" id="lv">Sair da sala</button>`);
   sheet.scrollTop=top;
+  sheet.querySelectorAll("[data-deus]").forEach(b=>b.onclick=()=>netSend({type:"cfg",deus:b.dataset.deus}));
   $("lv").onclick=leaveRoom;cfgBind(v,m=>netSend({type:"cfg",...m}));
   if(host)$("go").onclick=()=>netSend({type:"start"});
+}
+/* ===== HABILIDADES DIURNAS: Disfarce e Eliminação ===== */
+function extraBtn(st){
+  const box=$("tmayor");if(!box||st!=="day")return;
+  const on=game.online,me=P()[0],papel=me.role.id;
+  if(!me.alive)return;
+  const disf=papel==="chefe"&&!(on?G.disfarce:me.disfarce),elim=papel==="investigador"&&!(on?G.elimHoje:me.elimHoje);
+  if(!disf&&!elim)return;
+  const b=document.createElement("button");b.className="btn dark";b.textContent=disf?"🎭 Disfarce":"🔎 Eliminação";box.append(b);
+  b.onclick=()=>{
+    if(elim){if(on)return netSend({type:"eliminar"});const ps=norm(),t=REGRAS.eliminar(ps,0);me.eliminados=ps[0].eliminados;me.elimHoje=ps[0].elimHoje;renderTown();infoSheet("🔎","Eliminação",t);return}
+    open(`<h2>Disfarce</h2><p class="note">A escolha é definitiva.</p><div class="chips">${REGRAS.disfarces().map(id=>`<button class="chip" data-d="${id}">${REGRAS.nome(id)}</button>`).join("")}</div><button class="back" id="x">Cancelar</button>`);
+    $("x").onclick=close;
+    sheet.querySelectorAll("[data-d]").forEach(c=>c.onclick=()=>{close();if(on)return netSend({type:"disfarce",role:c.dataset.d});me.disfarce=c.dataset.d;renderTown()});
+  };
+}
+/* ===== MODO DEUS ===== */
+let godEl=null;
+function godBox(){if(!godEl){godEl=document.createElement("div");godEl.style.cssText="position:fixed;inset:0;z-index:999;overflow:auto;background:#14101a;color:#eee;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 40px";document.body.append(godEl)}return godEl}
+function godOff(){if(godEl){godEl.remove();godEl=null}}
+function godSetup(m){
+  const el=godBox();
+  const op=(v,t,sel)=>`<option value="${v}" ${v===sel?"selected":""}>${t}</option>`;
+  if(m.step==="estrela"){
+    el.innerHTML=`<h2>Estrela Cadente</h2><p><button class="btn" data-w="">Ninguém</button> <button class="btn" data-w="random">Jogador aleatório</button></p>${m.players.map(p=>`<p><button class="btn dark" data-w="${p.id}">${esc(p.name)}</button></p>`).join("")}`;
+    el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>netSend({type:"godstar",who:b.dataset.w}));
+    return;
+  }
+  if(m.step==="espera"){el.innerHTML="<h2>Aguardando o pedido da Estrela Cadente…</h2>";return}
+  const sorte=op("","🎲 Aleatório")+REGRAS.FACCOES.map(f=>op("fac:"+f,"Lealdade: "+f)).join("")+REGRAS.IDS.map(id=>op(id,REGRAS.nome(id))).join("");
+  el.innerHTML=`<h2>Escolha os papéis</h2>${m.players.map(p=>`<p><b>${esc(p.name)}</b>${p.wish?" 🌠":""}<br><select data-p="${p.id}" ${p.wish?"disabled":""} style="width:100%;padding:8px">${p.wish?op(p.wish,p.wish.startsWith("fac:")?"Lealdade: "+p.wish.slice(4):REGRAS.nome(p.wish)):sorte}</select></p>`).join("")}<p id="gerr" style="color:#f88">${esc(m.erro||"")}</p><button class="btn primary" id="gok">Começar</button>`;
+  (m.vals||[]).forEach(([id,v])=>{const e=el.querySelector(`[data-p="${id}"]`);if(e)e.value=v});
+  $("gok").onclick=()=>netSend({type:"goddeal",roles:Object.fromEntries([...el.querySelectorAll("[data-p]")].map(e=>[e.dataset.p,e.value]))});
+}
+function godView(m){
+  const el=godBox(),y=el.scrollTop,linhas=l=>l.length?l.map(t=>`<p style="margin:4px 0">${esc(t)}</p>`).join(""):"<p>-</p>";
+  const fase=m.win?"Fim: "+m.win:(["night","dusk"].includes(m.phase)?"Noite ":m.phase==="setup"?"Preparação ":"Dia ")+m.night;
+  el.innerHTML=`<h2>👁️ Deus · ${esc(fase)}</h2>${m.players.map(p=>`<p style="margin:4px 0;opacity:${p.alive?1:.45}"><b>${esc(p.n)}</b>: ${esc(p.papel)}${p.disfarce?" (disfarce: "+esc(p.disfarce)+")":""}${p.alive?"":" ✝"}</p>`).join("")}
+   ${m.rel?"<h3>Relatório da noite</h3>"+linhas(m.rel):""}<h3>Chats</h3>${linhas(m.chat)}<h3>Acontecimentos</h3>${linhas(m.pub)}
+   <p>${m.win&&m.host?'<button class="btn primary" id="gag">Voltar à sala</button> ':""}<button class="back" id="gsair">Sair da sala</button></p>`;
+  el.scrollTop=y;
+  if($("gag"))$("gag").onclick=()=>netSend({type:"again"});
+  $("gsair").onclick=leaveRoom;
 }
 /* ===== ESTRELA CADENTE ===== */
 const estrela=document.createElement("div");estrela.id="estrela";document.body.append(estrela);
@@ -496,7 +545,7 @@ const ROLES=[
    atributos:"Se seu alvo for um Serial-Killer, ou um Lobisomem em noite de Lua Cheia, você morre. Você não distrai outra Acompanhante. Você não consegue bloquear um ataque da Máfia contra você.",
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"chefe",nome:"Chefão da Máfia",emoji:"🕴️",img:IMG.chefe,lealdade:"Máfia",
-   dia:[],
+   dia:[["Disfarce","Escolha um papel da Cidade (exceto Xerife e Espião) para enganar Arautos, Espiões e Videntes. A escolha é definitiva."]],
    noite:[["Encomenda", "Escolha quem a Máfia vai matar."]],
    atributos:"Você não pode ser morto durante a noite e sobrevive à execução do Carcereiro. Se houver um Mafioso, ele mata no seu lugar; se ele for distraído ou preso, você age com as próprias mãos. Para o Detetive, você aparece como Cidadão de bem enquanto não matar ninguém. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
@@ -526,7 +575,7 @@ const ROLES=[
    atributos:"Você pode subir de posto na Máfia. O Arauto é imune à chantagem. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
   {id:"investigador",nome:"Investigador",emoji:"🔎",img:IMG.investigador,lealdade:"Máfia",
-   dia:[],
+   dia:[["Eliminação","Uma vez por dia, descubra um papel da Cidade que não está na partida, um diferente a cada uso."]],
    noite:[["Consulta Identitária", "Descubra o papel exato de alguém."]],
    atributos:"Você pode subir de posto na Máfia. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
@@ -648,7 +697,7 @@ function testLobby(keep){
 function startGame(ps){
   const deck=REGRAS.sortear(ps.length,testCfg,testRole?{i:0,fac:REGRAS.faccao(testRole),papel:testRole}:undefined);
   if(!deck)return;
-  ps.forEach((p,i)=>{p.role=ROLES.find(r=>r.id===deck[i]);p.seen=false;p.alive=true;p.alerts=3;p.usouBala=false;p.balas=p.role.id==="xerifec"?REGRAS.BALAS_CORRUPTO:0;p.culpa=false;p.mChefe=false;p.mInst=false;p.maldicoes=0;p.mortes=0;p.usouTiroteio=false;p.juizRev=false;p.autor=null;p.dissHoje=false;p.diss=[];p.autoresSec=[];p.astros=null;p.leu=false;p.house=i?rnd(HOUSEKINDS)[0]:testHouse});
+  ps.forEach((p,i)=>{p.role=ROLES.find(r=>r.id===deck[i]);p.seen=false;p.alive=true;p.alerts=3;p.usouBala=false;p.balas=p.role.id==="xerifec"?REGRAS.BALAS_CORRUPTO:0;p.culpa=false;p.mChefe=false;p.mInst=false;p.maldicoes=0;p.mortes=0;p.usouTiroteio=false;p.juizRev=false;p.autor=null;p.disfarce=null;p.espiados=[];p.eliminados=[];p.elimHoje=false;p.dissHoje=false;p.diss=[];p.autoresSec=[];p.astros=null;p.leu=false;p.house=i?rnd(HOUSEKINDS)[0]:testHouse});
   const od=[...Array(CH.length).keys()].sort(()=>Math.random()-.5);ps.forEach((p,i)=>p.ch=od[i]);game={players:ps,night:0,paz:0,wet:new Set(),inicio:ps.map(p=>p.role.id),imune:null};$("tchars").innerHTML="";revealView();
 }
 function revealView(){
@@ -816,7 +865,7 @@ const Q='<button class="btn dark" id="q">Sair da Partida</button>';
 const P=()=>game.players,al=()=>P().filter(p=>p.alive),mafia=p=>p.role.lealdade==="Máfia",
  rl=id=>al().find(p=>p.role.id===id),rnd=a=>a[Math.floor(Math.random()*a.length)],
  win=()=>REGRAS.vencedor(norm(),game.paz),
-  norm=()=>P().map(p=>({name:p.name,role:p.role.id,alive:p.alive,revealed:p.revealed,alerts:p.alerts,noExec:p.noExec,usedJudge:p.usedJudge,cause:p.cause,usouBala:p.usouBala,balas:p.balas,culpa:p.culpa,mChefe:p.mChefe,mInst:p.mInst,maldicoes:p.maldicoes,mortes:p.mortes,juizRev:p.juizRev,autor:p.autor,astros:p.astros,leu:p.leu,diss:p.diss,autoresSec:p.autoresSec})),
+  norm=()=>P().map(p=>({name:p.name,role:p.role.id,alive:p.alive,revealed:p.revealed,alerts:p.alerts,noExec:p.noExec,usedJudge:p.usedJudge,cause:p.cause,usouBala:p.usouBala,balas:p.balas,culpa:p.culpa,mChefe:p.mChefe,mInst:p.mInst,maldicoes:p.maldicoes,mortes:p.mortes,juizRev:p.juizRev,autor:p.autor,disfarce:p.disfarce,espiados:p.espiados,astros:p.astros,leu:p.leu,diss:p.diss,autoresSec:p.autoresSec})),
  team=me=>mafia(me)?`<p class="note">Sua equipe: ${P().filter(mafia).map(p=>hl(p.name+(p.alive?"":" ✝")+" ("+p.role.nome+")")).join(", ")}</p>`:"";
 function scr(h,fn){$("tinfo").classList.remove("on");game.cur=fn;if($("town").classList.contains("on"))renderTown();open(h+Q);$("q").onclick=()=>askLeave(fn)}
 function botPick(k,p,o){
@@ -873,7 +922,7 @@ function afterSecret(){
   playAnim("day",`<div class="em">☀️</div><div class="big">Dia ${game.night+1}</div>`,5000,beginDay);
 }
 function beginDay(){
-  const now=T(),alive=al(),dur=30*alive.length*1000;P().forEach(p=>p.dissHoje=false);
+  const now=T(),alive=al(),dur=30*alive.length*1000;P().forEach(p=>{p.dissHoje=false;p.elimHoje=false});
   game.idx=2*game.night;game.mode="day";game.phase="day";game.until=now+dur;
   game.trials=0;game.tried=new Set();game.noms={};game.target=null;game.def=null;
   game.sus=alive.filter(p=>!p.me).sort(()=>Math.random()-.5).slice(0,2).map(p=>P().indexOf(p));
@@ -1367,6 +1416,7 @@ function renderTown(){
   $("tnote").classList.toggle("low",showRev||showRec);
   {const ev=$("tev");ev.classList.toggle("on",st==="day"&&n>0);ev.classList.toggle("open",!!game.evOpen);ev.querySelector(".dot").style.display=game.evNew&&!game.evOpen?"block":"none"}
   bx("tdn",()=>dnPress(0));bx("trev",()=>reveal(0));bx("trec",askRecolher);bx("tlock",askLock);bx("texe",()=>{game.acts.executar=!game.acts.executar;renderTown()});
+  extraBtn(st);
   if(game.online)onlineBind();
 }
 function houseTap(i){
