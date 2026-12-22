@@ -50,7 +50,7 @@ Passe o endereço `https://NOME.onrender.com` para os amigos. No plano gratuito 
 - **Xerife Corrupto:** matar com as suas balas o Chefão da Máfia (quem for o líder no momento do tiro) e um papel institucional da Cidade (Detetive, Prefeito, Xerife ou Carcereiro). Enquanto estiver vivo e com bala, a Máfia não vence por maioria.
 - **Serial-Killer, Lobisomem ou Incendiário:** ser o único vivo. O Serial-Killer e o Incendiário também vencem se sobrarem só eles e o Chefão.
 - **Cidade:** eliminar a Máfia e os assassinos neutros, ou passar 4 noites seguidas sem mortes.
-- **Máfia:** igualar ou superar os demais, sem assassinos neutros vivos e sem a Cidade ter como eliminar um mafioso (Veterano com alerta, Carcereiro que ainda executa, Xerife com a bala, Juíz ou Prefeito com gente suficiente para um julgamento).
+- **Máfia:** igualar ou superar os demais, sem assassinos neutros vivos e sem a Cidade ter como eliminar um mafioso (Veterano com alerta, Carcereiro que ainda executa, Xerife com a bala, Juiz ou Prefeito com gente suficiente para um julgamento).
 
 ## Papéis novos
 
@@ -61,15 +61,15 @@ Passe o endereço `https://NOME.onrender.com` para os amigos. No plano gratuito 
 ## Papéis da última atualização
 
 - **Arauto (Cidade, até 2):** de noite escolhe um alvo vivo e um papel e aperta **Apurar**; recebe "corresponde" ou "não corresponde" (um alvo incriminado inverte a resposta; o Chefão não é opção). É imune a chantagem: o Chantagista e o Arauto são avisados.
-- **Juíz:** além de condenar sem votação (uma vez), toda noite pode dar **imunidade** a alguém (não a si). No dia seguinte, se essa pessoa for condenada pelos votos, é inocentada; o Juíz fica marcado para todos (⚖️, papel revelado) e o Médico não o protege mais. Se a pessoa não for condenada, nada é revelado.
+- **Juiz:** além de condenar sem votação (uma vez), toda noite pode dar **imunidade** a alguém (não a si). No dia seguinte, se essa pessoa for condenada pelos votos, é inocentada; o Juiz fica marcado para todos (⚖️, papel revelado) e o Médico não o protege mais. Se a pessoa não for condenada, nada é revelado.
 - **Coronador (Cidade, único):** de dia disseca um corpo (um por dia) e descobre o papel de quem o matou (Mafioso, Carcereiro, Xerife, "enforcamento"…). De noite investiga alguém: é ou não o autor de algum corpo já dissecado. Autor = quem executou a morte (na Máfia, quem foi à casa).
 - **Vidente (Cidade, único):** toda noite os astros mostram dois papéis sorteados entre os que começaram a partida (repetido aparece "x2"). De dia, uma vez por dia, **Ler a mão**: diz se a pessoa está entre esses dois papéis.
 - **Pistoleiro (Neutro, único):** de noite escolhe um alvo e **Palpitar** o papel: acertou, o alvo morre (Médico e Guarda-Costas podem impedir, Chefão é imune); errou, ele morre no lugar. De dia, uma vez por partida, inicia um **tiroteio** anônimo ("Começou um tiroteio, corram para suas casas!"): ninguém morre e a noite cai. Se for visitado pelo Chantagista, descobre quem é. Vence sozinho ao matar 1 (até 5 jogadores), 2 (6 a 10), 3 (11 a 15) ou 4 (16).
-- **Amaldiçoado (Neutro, único):** de noite troca de papel com o alvo (o alvo vira o Amaldiçoado, sem saber de quem veio). Se o alvo for Neutro ou da Máfia, os dois morrem de Maldição. Quem receber a maldição pela segunda vez morre. Não pode escolher quem já se declarou Prefeito ou foi revelado como Juíz. Vence com o objetivo do papel que assumir.
+- **Amaldiçoado (Neutro, único):** de noite troca de papel com o alvo (o alvo vira o Amaldiçoado, sem saber de quem veio). Se o alvo for Neutro ou da Máfia, os dois morrem de Maldição. Quem receber a maldição pela segunda vez morre. Não pode escolher quem já se declarou Prefeito ou foi revelado como Juiz. Vence com o objetivo do papel que assumir.
 - **Vigia:** quem foi bloqueado pela Acompanhante aparece como se não tivesse saído de casa, e não aparece como visitante.
 - No catálogo de papéis a lista agora está em ordem alfabética.
 
-Também mudou: o Serial-Killer não é mais imune à noite, e o Lobisomem aparece como leal à Cidade para o Detetive, exceto nas noites de lua cheia.
+Também mudou: o Serial-Killer não é mais imune à noite, e o Detetive responde Cidadão de bem (Cidade, Chefão e Lobisomem fora da lua cheia), Suspeito (demais Máfia, Neutros e incriminados) ou Assassino (quem já matou outro jogador).
 
 A Sala de Teste continua disponível para jogar contra jogadores fictícios (de 6 a 16).
 
@@ -80,5 +80,7 @@ Defina uma licença antes de tornar o repositório público.
 ## Balanceamento
 
 - **Acompanhante:** não distrai outra Acompanhante; morre ao tentar distrair um Lobisomem na lua cheia; não bloqueia o ataque da Máfia contra ela mesma. Mafioso distraído ou preso: o Chefão age sozinho.
-- **Carcereiro:** Chefão preso passa a escolha ao Mafioso e sobrevive à execução; presos não falam no chat da Máfia; a Máfia é avisada; o Veterano preso não fica em alerta; o Encapuzado pode emboscar a casa; Lobisomem na lua cheia foge e mata o Carcereiro.
+- **Carcereiro:** Chefão preso passa a escolha ao Mafioso e sobrevive à execução; presos não falam no chat da Máfia; a Máfia é avisada; o Veterano preso não fica em alerta; o Encapuzado que embosca a casa mata quem tentar visitar o preso; Lobisomem na lua cheia foge e mata o Carcereiro.
 - **Coronador:** incriminados aparecem como culpados; o corpo diz sempre "Xerife"; a maldição não passa os corpos dissecados.
+- **Autoria:** todos os atacantes de uma morte contam para o Coronador e o Detetive.
+- **Guarda-Costas:** sempre mata o Encapuzado quando se encontram, inclusive na casa de um preso.

@@ -487,8 +487,8 @@ const ROLES=[
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"detetive",nome:"Detetive",emoji:"🔍",img:IMG.detetive,lealdade:"Cidade",
    dia:[],
-   noite:[["Investigação", "Descubra se uma pessoa é ou não leal à Cidade."]],
-   atributos:"O Chefão da Máfia aparece como leal à Cidade. Outras manipulações também podem ocorrer.",
+   noite:[["Investigação", "Descubra se uma pessoa é Cidadão de bem, Suspeito ou Assassino."]],
+   atributos:"Cidadão de bem: leais à Cidade, Chefão da Máfia e Lobisomem fora da Lua Cheia. Suspeito: o restante da Máfia, os Neutros e os incriminados. Assassino: quem já matou outro jogador, de qualquer lealdade.",
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"acompanhante",nome:"Acompanhante",emoji:"🎭",img:IMG.acompanhante,lealdade:"Cidade",
    dia:[],
@@ -497,20 +497,20 @@ const ROLES=[
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"chefe",nome:"Chefão da Máfia",emoji:"🕴️",img:IMG.chefe,lealdade:"Máfia",
    dia:[],
-   noite:[["Ordem de Assassinato", "Escolha quem a Máfia vai matar."]],
-   atributos:"Você não pode ser morto durante a noite e sobrevive à execução do Carcereiro. Se houver um Mafioso, ele mata no seu lugar; se ele for distraído ou preso, você age com as próprias mãos. Você aparece como leal à Cidade para o Detetive. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
+   noite:[["Encomenda", "Escolha quem a Máfia vai matar."]],
+   atributos:"Você não pode ser morto durante a noite e sobrevive à execução do Carcereiro. Se houver um Mafioso, ele mata no seu lugar; se ele for distraído ou preso, você age com as próprias mãos. Para o Detetive, você aparece como Cidadão de bem enquanto não matar ninguém. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
   {id:"mafioso",nome:"Mafioso",emoji:"🔪",img:IMG.mafioso,lealdade:"Máfia",
    dia:[],
-   noite:[["Execução da Ordem", "Mate o alvo escolhido pelo Chefão da Máfia."]],
+   noite:[["Execução", "Mate o alvo escolhido pelo Chefão da Máfia."]],
    atributos:"Se o Chefão morrer, você assume o posto. Se o Chefão for preso, você escolhe e executa o alvo naquela noite. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
   {id:"incriminador",nome:"Incriminador",emoji:"🩸",img:IMG.incriminador,lealdade:"Máfia",
    dia:[],
    noite:[["Incriminação", "Faça uma pessoa parecer culpada nesta noite."]],
-   atributos:"O incriminado aparece como não leal à Cidade para o Detetive, inverte a resposta do Arauto e aparece como culpado para o Coronador. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
+   atributos:"O incriminado aparece como Suspeito para o Detetive (se ainda não matou), inverte a resposta do Arauto e aparece como culpado para o Coronador. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
-  {id:"juiz",nome:"Juíz",emoji:"⚖️",img:IMG.juiz,lealdade:"Cidade",
+  {id:"juiz",nome:"Juiz",emoji:"⚖️",img:IMG.juiz,lealdade:"Cidade",
    dia:[["Sentença", "Uma vez por partida, condene alguém em julgamento sem precisar da maioria dos votos."]],
    noite:[["Imunidade", "Proteja alguém (não a si mesmo): no dia seguinte, essa pessoa é inocentada mesmo que os votos a condenem."]],
    atributos:"Se a imunidade salvar um condenado, você fica marcado para todos e não pode mais ser protegido pelo Médico.",
@@ -527,7 +527,7 @@ const ROLES=[
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
   {id:"investigador",nome:"Investigador",emoji:"🔎",img:IMG.investigador,lealdade:"Máfia",
    dia:[],
-   noite:[["Apuração de Identidade", "Descubra o papel exato de alguém."]],
+   noite:[["Consulta Identitária", "Descubra o papel exato de alguém."]],
    atributos:"Você pode subir de posto na Máfia. Você pode falar com o restante da Máfia durante a noite, exceto se estiver preso.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
   {id:"coringa",nome:"Coringa",emoji:"🃏",img:IMG.coringa,lealdade:"Neutro",
@@ -543,7 +543,7 @@ const ROLES=[
   {id:"lobisomem",nome:"Lobisomem",emoji:"🐺",img:IMG.lobisomem,lealdade:"Neutro",
    dia:[],
    noite:[["Transformação", "Na Lua Cheia, ataque uma vítima e todos que a visitarem, ou fique em casa e ataque quem te visitar."]],
-   atributos:"Transformado, você não pode ser morto, preso nem distraído, e nenhuma proteção evita seu ataque. Para o Detetive, você aparece como leal à Cidade fora da Lua Cheia.",
+   atributos:"Transformado, você não pode ser morto, preso nem distraído, e nenhuma proteção evita seu ataque. Para o Detetive, você aparece como Cidadão de bem fora da Lua Cheia, enquanto não matar ninguém.",
    objetivo:"Seja o único sobrevivente."},
   {id:"incendiario",nome:"Incendiário",emoji:"🔥",img:IMG.incendiario,lealdade:"Neutro",
    dia:[],
@@ -568,7 +568,7 @@ const ROLES=[
   {id:"guarda",nome:"Guarda-Costas",emoji:"🛡️",img:IMG.guarda,lealdade:"Cidade",
    dia:[],
    noite:[["Escolta", "Proteja uma pessoa."]],
-   atributos:"Se seu alvo for atacado, você morre no lugar e mata o atacante, se ele não for imune. Lobisomem e fogo matam vocês dois. Você mata um Encapuzado que visitar seu alvo, sem morrer. O tiro do Veterano não conta como ataque.",
+   atributos:"Se seu alvo for atacado, você morre no lugar e mata o atacante, se ele não for imune. Lobisomem e fogo matam vocês dois. Você sempre mata o Encapuzado quando o encontra, sem morrer. O tiro do Veterano não conta como ataque.",
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"medium",nome:"Médium",emoji:"🔮",img:IMG.medium,lealdade:"Cidade",
    dia:[],
@@ -583,7 +583,7 @@ const ROLES=[
   {id:"encapuzado",nome:"Encapuzado",emoji:"🥷",img:IMG.encapuzado,lealdade:"Máfia",
    dia:[],
    noite:[["Emboscada", "Mate quem visitar a casa do seu alvo."]],
-   atributos:"Você pode emboscar a casa de um preso. Se o visitante for um Serial-Killer ou um Lobisomem transformado, você morre.",
+   atributos:"Ao emboscar a casa de um preso, você mata quem tentar visitá-lo. Se o visitante for um Serial-Killer ou um Lobisomem transformado, você morre.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
   {id:"arauto",nome:"Arauto",emoji:"📯",img:IMG.arauto,lealdade:"Cidade",
    dia:[],
@@ -602,7 +602,7 @@ const ROLES=[
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"vidente",nome:"Vidente",emoji:"🔮",img:IMG.vidente,lealdade:"Cidade",
    dia:[["Leitura de Mão", "Uma vez por dia, descubra se uma pessoa está entre os papéis mostrados pelos astros."]],
-   noite:[["Astros", "Veja dois papéis sorteados que estão na partida (podem se repetir)."]],
+   noite:[["Leitura dos Astros", "Veja dois papéis sorteados que estão na partida (podem se repetir)."]],
    atributos:"",
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"pistoleiro",nome:"Pistoleiro",emoji:"💥",img:IMG.pistoleiro,lealdade:"Neutro",
@@ -613,7 +613,7 @@ const ROLES=[
   {id:"amaldicoado",nome:"Amaldiçoado",emoji:"☠️",img:IMG.amaldicoado,lealdade:"Neutro",
    dia:[],
    noite:[["Maldição", "Troque de papel com seu alvo."]],
-   atributos:"Seu alvo não sabe quem passou a maldição. Recebê-la pela segunda vez mata. Se o alvo for Neutro ou da Máfia, os dois morrem. Não se pode amaldiçoar um Prefeito declarado ou um Juíz revelado.",
+   atributos:"Seu alvo não sabe quem passou a maldição. Recebê-la pela segunda vez mata. Se o alvo for Neutro ou da Máfia, os dois morrem. Não se pode amaldiçoar um Prefeito declarado ou um Juiz revelado.",
    objetivo:"Vença com outro papel."},
 ];
 let testN=16,testRole="",testHouse="casa1",game=null,testCfg=novaCfg();
@@ -934,8 +934,8 @@ function verdict(){
   const valid=g+i,fj=game.forced!=null?P()[game.forced]:null,votada=valid>0&&g>valid/2,d=P()[game.def],salvo=!fj&&votada&&!!game.imune&&game.imune.t===game.def,cond=!!fj||(votada&&!salvo);
   if(cond){d.alive=false;d.cause="enf";d.autor={papel:"enforcamento",idx:[]};d.cs.hangAt=T()+chToGallows(game.def)+100}else chOut(game.def,1);
   const cont=" Culpado: "+g+" · Inocente: "+i+" · Abstenções: "+a;
-  if(salvo){const jz=P()[game.imune.j];jz.juizRev=true;game.imune=null;game.vres="⚖️ "+d.name+" foi condenado pela Cidade, mas o Juíz "+(jz.me?"(você)":jz.name)+" lhe havia concedido imunidade: "+d.name+" foi inocentado. O Juíz agora é conhecido por todos."+cont}
-  else game.vres=fj?"⚖️ "+(fj.me?"Você":"O Juíz "+fj.name)+" usou sua autoridade e condenou "+d.name+" sem votação. "+d.name+" foi enforcado.":(cond?d.name+" foi condenado e enforcado.":d.name+" foi considerado inocente. O dia continua.")+cont;game.forced=null;
+  if(salvo){const jz=P()[game.imune.j];jz.juizRev=true;game.imune=null;game.vres="⚖️ "+d.name+" foi condenado pela Cidade, mas o Juiz "+(jz.me?"(você)":jz.name)+" lhe havia concedido imunidade: "+d.name+" foi inocentado. O Juiz agora é conhecido por todos."+cont}
+  else game.vres=fj?"⚖️ "+(fj.me?"Você":"O Juiz "+fj.name)+" usou sua autoridade e condenou "+d.name+" sem votação. "+d.name+" foi enforcado.":(cond?d.name+" foi condenado e enforcado.":d.name+" foi considerado inocente. O dia continua.")+cont;game.forced=null;
   game.cond=cond;game.phase="verdict";game.until=T()+5000;renderTown();
 }
 function afterVerdict(){
@@ -1373,7 +1373,7 @@ function houseTap(i){
   const p=P()[i],me=P()[0],st=game.phase,T=curT(),ok=!!T&&(T.a.dead?!p.alive:p.alive)&&T.a.ok(p,T.me),
     known=p.me||p.jz||(mafia(me)&&mafia(p))||(game.mkn&&game.mkn.has(i)),el=$("tinfo"),
     tried=st==="day"&&game.tried.has(i),canJ=st==="day"&&me.alive&&p.alive&&!p.me&&game.trials<3&&!tried,mine=game.noms&&game.noms[0]===i,canJail=st==="day"&&me.role.id==="carcereiro"&&me.alive&&p.alive&&!p.me,canS=shootOk()&&p.alive&&!p.me,canR=readOk()&&p.alive&&!p.me,canD=dissOk()&&!p.alive&&!(game.online?(G.dissected||[]).map(toL).includes(i):(me.diss||[]).includes(i)),sel=!!T&&!!T.a.multi&&Array.isArray(game.acts[0])&&game.acts[0].includes(i);
-  el.innerHTML=`<b>${esc(p.name)}${p.me?" (você)":""}${p.alive?"":" ✝"}</b><p>${esc(p.tag||"")}</p><p style="font-size:.8rem;color:#b9a77a">Casa ${p.slot+1}</p>${known?`<p>${hl("Papel: "+p.role.nome)}</p>`:""}${p.revealed?"<p>👑 Prefeito da Cidade</p>":""}${p.jz?"<p>⚖️ Juíz da Cidade</p>":""}${tried?"<p>⚖️ Já foi julgado hoje.</p>":""}${ok?`<button class="btn primary" id="tpick">${p.me&&T.k==="lobisomem"?"Ficar em casa":T.a.multi?(sel?"Tirar da revista":"Revistar esta casa"):"Escolher como alvo"}</button>`:""}${canJ?`<button class="btn primary" id="tjul">${mine?"Retirar julgamento":"Julgamento"}</button>`:""}${canJail?`<button class="btn primary" id="tjail">${game.jail===i?"Soltar":"Prender"}</button>`:""}${canS?'<button class="btn dark" id="tshoot">💥 Atirar</button>':""}${canR?'<button class="btn primary" id="tread">🖐️ Ler a mão</button>':""}${canD?'<button class="btn primary" id="tdiss">🔪 Dissecar corpo</button>':""}<button class="back" id="tclose">Fechar</button>`;
+  el.innerHTML=`<b>${esc(p.name)}${p.me?" (você)":""}${p.alive?"":" ✝"}</b><p>${esc(p.tag||"")}</p><p style="font-size:.8rem;color:#b9a77a">Casa ${p.slot+1}</p>${known?`<p>${hl("Papel: "+p.role.nome)}</p>`:""}${p.revealed?"<p>👑 Prefeito da Cidade</p>":""}${p.jz?"<p>⚖️ Juiz da Cidade</p>":""}${tried?"<p>⚖️ Já foi julgado hoje.</p>":""}${ok?`<button class="btn primary" id="tpick">${p.me&&T.k==="lobisomem"?"Ficar em casa":T.a.multi?(sel?"Tirar da revista":"Revistar esta casa"):"Escolher como alvo"}</button>`:""}${canJ?`<button class="btn primary" id="tjul">${mine?"Retirar julgamento":"Julgamento"}</button>`:""}${canJail?`<button class="btn primary" id="tjail">${game.jail===i?"Soltar":"Prender"}</button>`:""}${canS?'<button class="btn dark" id="tshoot">💥 Atirar</button>':""}${canR?'<button class="btn primary" id="tread">🖐️ Ler a mão</button>':""}${canD?'<button class="btn primary" id="tdiss">🔪 Dissecar corpo</button>':""}<button class="back" id="tclose">Fechar</button>`;
   el.classList.add("on");
   {const ts=$("tshoot");if(ts)ts.onclick=()=>{el.classList.remove("on");askShoot(i)}}
   {const tr=$("tread");if(tr)tr.onclick=()=>{el.classList.remove("on");readHand(i)}}

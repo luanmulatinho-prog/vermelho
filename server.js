@@ -150,8 +150,8 @@ function verdict(r) {
   const salvo = !fj && votada && g.imune && g.imune.t === g.def, cond = !!fj || (votada && !salvo);
   if (cond) { d.alive = false; d.cause = "enf"; d.autor = { papel: "enforcamento", idx: [] }; }
   const cont = " Culpado: " + gu + " · Inocente: " + ino + " · Abstenções: " + abs;
-  if (salvo) { const jz = g.ps[g.imune.j]; jz.juizRev = true; g.imune = null; g.vres = "⚖️ " + d.name + " foi condenado pela Cidade, mas o Juíz " + jz.name + " lhe havia concedido imunidade: " + d.name + " foi inocentado. O Juíz agora é conhecido por todos." + cont; }
-  else g.vres = fj ? "⚖️ O Juíz " + fj.name + " usou sua autoridade e condenou " + d.name + " sem votação. " + d.name + " foi enforcado."
+  if (salvo) { const jz = g.ps[g.imune.j]; jz.juizRev = true; g.imune = null; g.vres = "⚖️ " + d.name + " foi condenado pela Cidade, mas o Juiz " + jz.name + " lhe havia concedido imunidade: " + d.name + " foi inocentado. O Juiz agora é conhecido por todos." + cont; }
+  else g.vres = fj ? "⚖️ O Juiz " + fj.name + " usou sua autoridade e condenou " + d.name + " sem votação. " + d.name + " foi enforcado."
     : (cond ? d.name + " foi condenado e enforcado." : d.name + " foi considerado inocente. O dia continua.") + cont;
   g.forced = null; g.cond = cond; g.pub.push(g.vres); g.phase = "verdict"; setTimer(r, INTRO); pushG(r);
 }
