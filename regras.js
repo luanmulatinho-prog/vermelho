@@ -88,6 +88,7 @@
   const offDe = cfg => cfg && cfg.modo === "custom" ? cfg.off || [] : [];
   /* motivo pelo qual não dá para sortear (ou null) */
   function problema(n, cfg) {
+    if (cfg && cfg.modo === "caos") return n < 6 || n > 16 ? "O Modo Caos é para 6 a 16 jogadores." : null;
     const cs = composicoes(n, cfg), off = offDe(cfg);
     if (!cs.length) return "O Modo Clássico é para 6 a 16 jogadores.";
     for (const fac of FACCOES) {
@@ -109,6 +110,17 @@
   /* sorteia os papéis de n jogadores; desejo = {i, fac, papel|null} */
   function sortear(n, cfg, desejo) {
     if (problema(n, cfg)) return null;
+    if (cfg && cfg.modo === "caos") {
+      /* todos os papéis com a mesma chance, só respeitando os limites; refaz se não houver quem enfrente a Cidade */
+      const hostil = id => faccao(id) === "Máfia" || ["serial", "lobisomem", "incendiario", "pistoleiro", "xerifec"].includes(id);
+      for (;;) {
+        const deck = desejo && desejo.papel ? [desejo.papel] : [];
+        while (deck.length < n) deck.push(rnd(IDS.filter(id => deck.filter(x => x === id).length < limite(id))));
+        if (!deck.some(hostil)) continue;
+        if (!desejo || !desejo.papel) return deck;
+        const p = deck.shift(); shuf(deck); deck.splice(desejo.i, 0, p); return deck;
+      }
+    }
     const off = offDe(cfg), c = rnd(composicoes(n, cfg).filter(c => podeSer(c, off, desejo)));
     if (!c) return desejo ? sortear(n, cfg) : null;
     const deck = [];

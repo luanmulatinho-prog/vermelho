@@ -242,7 +242,7 @@ const rooms = new Map(), LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = () => { let c; do { c = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join(""); } while (rooms.has(c)); return c; };
 const newCfg = () => ({ modo: "classico", maf: 2, neu: 0, off: [], visivel: true, estrela: true, deus: null });
 const minPlayers = r => r.cfg.modo === "custom" ? 4 : r.cfg.modo === "deus" ? 5 : 6;
-const starOn = r => r.cfg.modo !== "custom" || r.cfg.estrela;
+const starOn = r => r.cfg.modo !== "caos" && (r.cfg.modo !== "custom" || r.cfg.estrela);
 const deusDe = r => r.players.find(p => p.id === r.cfg.deus) || r.host;
 const problema = r => r.cfg.modo === "deus" ? (r.players.length > 17 ? "Máximo de 16 jogadores além de Deus." : null) : R.problema(r.players.length, r.cfg);
 /* no Clássico o sorteio é secreto; no Customizável o anfitrião decide se os outros veem */
@@ -341,7 +341,7 @@ function onMsg(c, m) {
       if (!isHost || r.started) return;
       const f = r.cfg, n = r.players.length;
       if (m.deus && r.players.some(p => p.id === m.deus)) f.deus = m.deus;
-      else if (m.modo === "deus") f.modo = "deus";
+      else if (m.modo === "deus" || m.modo === "caos") f.modo = m.modo;
       else if (m.modo === "custom" && f.modo !== "custom") { f.modo = "custom"; f.maf = n >= 9 ? 3 : n >= 6 ? 2 : 1; f.neu = n >= 8 ? 1 : 0; }
       else if (m.modo === "classico") f.modo = "classico";
       else if (f.modo === "custom") {

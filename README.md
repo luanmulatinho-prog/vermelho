@@ -87,4 +87,8 @@ Defina uma licença antes de tornar o repositório público.
 
 ## Modo Deus
 
-O anfitrião escolhe quem é Deus (ele mesmo, por padrão). Deus não joga, escolhe a Estrela Cadente e os papéis (exato, só a lealdade ou aleatório) e observa papéis, chats e o relatório da noite. De 4 a 16 jogadores, além de Deus. Só no jogo online.
+O anfitrião escolhe quem é Deus (ele mesmo, por padrão). Deus não joga, escolhe a Estrela Cadente e os papéis (exato, só a lealdade ou aleatório) e observa papéis, chats e o relatório da noite. De 4 a 16 jogadores, além de Deus. Na Sala de Teste, os jogadores são fictícios e você avança as fases.
+
+## Modo Caos
+
+De 6 a 16 jogadores. Todos os papéis têm a mesma chance, respeitando o limite de cada um; não há Estrela Cadente. O sorteio é refeito se não sair ninguém da Máfia nem um papel que possa enfrentar a Cidade.
