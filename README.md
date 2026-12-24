@@ -97,3 +97,7 @@ De 6 a 16 jogadores. Todos os papéis têm a mesma chance, respeitando o limite 
 - **Pistoleiro:** desafia de dia e duela à noite (30s de defesa, 30s de ataque). Vence com 1, 2 ou 3 duelos (até 5, 10 ou 16 jogadores).
 - **Xerife Corrupto:** um tiro por dia, acertando o papel do alvo; se errar, 70% de chance de morrer. Vence com 1, 2 ou 3 mortes.
 - **Xerife:** duas balas.
+
+## Duelo simplificado e marcações
+
+Sem fase de defesa: 60s para acertar. Só um acerta, o outro morre; empate não mata e bloqueia o próximo desafio. Papéis revelados ganham um selo na casa. O Mafioso também inicia tiroteio. O mapa de dia é diferente do mapa da noite.

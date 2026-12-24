@@ -164,41 +164,37 @@
     const d = ps[p].desafio; ps[p].desafio = null;
     if (!ps[d].alive) return null;
     if (preso === p || preso === d) return { p, d, fim: true, avisos: [p, d].map(i => [i, "O duelo foi cancelado: um dos duelistas está preso."]) };
-    ps[p].duelados = (ps[p].duelados || []).concat(d);
     const r = ps[d].role;
     if (r === "chefe" || r === "xerife" || (r === "lobisomem" && luaCheia(noite))) return { p, d, fim: true, morreu: p, avisos: [[p, "Você desafiou a pessoa errada e morreu antes de o duelo começar."]] };
-    const vivos = ps.filter(q => q.alive).length, n = Math.min(5, vivos), duelo = { p, d, n, noite, def: {}, atq: {}, avisos: [] };
-    const outros = ps.map((q, i) => i).filter(i => i !== p && ps[i].alive);
-    if (outros.length <= n - 1) duelo.def[p] = shuf(outros.concat(p));
+    ps[p].duelados = (ps[p].duelados || []).concat(d); /* só conta quando o duelo acontece */
+    const duelo = { p, d, noite, atq: {}, avisos: [] };
     if (ehMafia(r)) ps.forEach((q, i) => { if (i !== d && q.alive && ehMafia(q.role)) duelo.avisos.push([i, ps[d].name + " foi desafiado para um duelo e não participa do chat esta noite."]); });
     return duelo;
   }
-  const opcoesDefesa = (ps, u, i) => i === u.p ? ps.map((_, t) => t).filter(t => t !== u.p && ps[t].alive) : IDS.filter(x => x !== ps[u.d].role);
-  function defender(ps, u, i, lista) {
-    if (u.fim || (i !== u.p && i !== u.d) || u.def[i] || !Array.isArray(lista)) return false;
-    const ok = opcoesDefesa(ps, u, i), l = [...new Set(lista)];
-    if (l.length !== u.n - 1 || !l.every(x => ok.includes(x))) return false;
-    u.def[i] = shuf(l.concat(i === u.p ? u.p : ps[u.d].role)); return true;
-  }
-  function atacar(u, i, x) {
-    const o = i === u.p ? u.def[u.d] : i === u.d ? u.def[u.p] : null;
-    if (u.fim || !o || !u.def[i] || u.atq[i] !== undefined || !o.includes(x)) return false;
+  /* o Pistoleiro tenta o papel do Desafiante; o Desafiante tenta a identidade do Pistoleiro */
+  const opcoesAtaque = (ps, u, i) => i === u.p ? IDS.slice() : ps.map((_, t) => t).filter(t => t !== u.d && ps[t].alive);
+  function atacar(ps, u, i, x) {
+    if (u.fim || (i !== u.p && i !== u.d) || u.atq[i] !== undefined || !opcoesAtaque(ps, u, i).includes(x)) return false;
     u.atq[i] = x; return true;
   }
-  function dueloBot(ps, u, i) { defender(ps, u, i, shuf(opcoesDefesa(ps, u, i)).slice(0, u.n - 1)); }
-  const dueloBotAtaca = (u, i) => { const o = u.def[i === u.p ? u.d : u.p]; if (o) atacar(u, i, rnd(o)); };
+  const dueloBot = (ps, u, i) => atacar(ps, u, i, rnd(opcoesAtaque(ps, u, i)));
   /* devolve quem morre ({vitima, autor}) e as mensagens; marca a vitória e o castigo do Pistoleiro */
   function resolverDuelo(ps, u) {
     if (!u) return null;
-    const out = { duelante: u.fim ? -1 : u.d, mortes: [], msgs: [] };
+    const out = { duelante: u.fim ? -1 : u.d, mortes: [], msgs: [], revela: [] };
     if (u.fim) { if (u.morreu !== undefined) out.mortes.push({ vitima: u.morreu, autor: -1 }); return out; }
-    const { p, d } = u, dp = !!u.def[p], dd = !!u.def[d], say = (i, t) => out.msgs.push([i, t]);
-    if (!dp && !dd) { [p, d].forEach(i => say(i, "Ninguém se defendeu: o duelo foi cancelado.")); return out; }
-    const hp = dp && dd && u.atq[p] === ps[d].role, hd = dp && dd && u.atq[d] === p;
-    const vence = !dp ? d : !dd ? p : hp && !hd ? p : hd && !hp ? d : -1;
-    if (vence < 0) [p, d].forEach(i => say(i, "O duelo terminou sem mortes."));
-    else { const v = vence === p ? d : p; out.mortes.push({ vitima: v, autor: vence }); say(vence, "Você venceu o duelo."); say(v, "Você perdeu o duelo."); if (vence === p) ps[p].mortes = (ps[p].mortes || 0) + 1; }
-    if (vence !== d && dp && dd && !hp) { ps[p].semDuelo = u.noite + 1; say(p, "Você errou o ataque: não poderá duelar na próxima noite."); }
+    const { p, d } = u, say = (i, t) => out.msgs.push([i, t]);
+    const hp = u.atq[p] === ps[d].role, hd = u.atq[d] === p;
+    if (hp !== hd) {
+      const vence = hp ? p : d, v = hp ? d : p;
+      out.mortes.push({ vitima: v, autor: vence }); say(vence, "Você acertou o tiro e venceu o duelo."); say(v, "Você errou o tiro e morreu no duelo.");
+      if (hp) ps[p].mortes = (ps[p].mortes || 0) + 1;
+    } else {
+      ps[p].semDuelo = u.noite + 1;
+      say(p, (hp ? "Ambos acertaram" : "Ambos erraram") + ": ninguém morreu e você não poderá desafiar na próxima noite.");
+      say(d, (hp ? "Ambos acertaram: ninguém morreu. Agora você sabe que " + ps[p].name + " é o Pistoleiro." : "Ambos erraram: ninguém morreu."));
+      if (hp) out.revela.push([d, p, "pistoleiro"]);
+    }
     return out;
   }
   /* avisos dados no início da noite sobre a prisão: [[jogador, texto]] */
@@ -634,6 +630,6 @@
   const avisoPaz = n => n >= 2 && n < NOITES_EM_PAZ ? "🕊️ Já são " + n + " noites seguidas sem mortes. Com " + NOITES_EM_PAZ + ", a Cidade vence." : null;
 
   const api = { FACCOES, PAPEIS, IDS, VAGAS, COMPOSICOES, nome, faccao, categoria, limite, ehMafia, elegiveis, composicoes, problema, opcoes, sortear,
-    disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesDefesa, defender, atacar, dueloBot, dueloBotAtaca, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, chefeAtual, luaCheia, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
+    disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesAtaque, atacar, dueloBot, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, chefeAtual, luaCheia, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.REGRAS = api;
 })(this);
