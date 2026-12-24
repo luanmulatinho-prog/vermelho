@@ -74,6 +74,12 @@ function targets(g, p) {
   return g.ps.map((_, t) => R.podeAlvo(k, g.ps, t, i) && (!g.lock || !R.SAEM.includes(k) || (k === "lobisomem" && t === i)) ? t : -1).filter(t => t >= 0);
 }
 const lockWindow = g => g.phase === "night" && g.until - Date.now() >= NIGHT / 2;
+function vistaDuelo(g, i) {
+  const u = g.duelo; if (!u || u.fim || (i !== u.p && i !== u.d)) return null;
+  const sou = i === u.p ? "p" : "d", outro = sou === "p" ? u.d : u.p;
+  return { sou, fase: u.fase, faltam: u.n - 1, defendeu: !!u.def[i], atacou: u.atq[i] !== undefined, ate: u.ate,
+    defesa: R.opcoesDefesa(g.ps, u, i), ataque: u.fase === "ataque" && u.def[i] ? u.def[outro] || null : null };
+}
 function view(g, p) {
   const i = idx(g, p), night = g.phase === "night", day = g.phase === "day", dy = DAYTIME.includes(g.phase), a = g.acts[i] || {}, mine = p.role;
   const inJail = jailed(g, p), jailer = mine === "carcereiro" && p.alive, up = p.alive && !g.win;
@@ -95,7 +101,9 @@ function view(g, p) {
     canLock: up && mine === "prefeito" && p.revealed && !p.usedLock && !inJail && lockWindow(g),
     jail: jailer ? g.jail : null, jailNow: night && (jailer || (isMafia(mine) && g.ps[g.jailNow] && isMafia(g.ps[g.jailNow].role))) ? g.jailNow : null, noExec: !!p.noExec, usedLock: p.usedLock, usedRec: p.usedRec, usedJudge: p.usedJudge, jailFail: jailer ? g.jailFail : null,
     canExec: up && night && jailer && g.jailNow != null && !p.noExec, exec: !!a.exec,
-    canShoot: up && g.phase === "day" && (mine === "xerife" ? !p.usouBala : mine === "xerifec" && p.balas > 0), balas: mine === "xerifec" ? p.balas : mine === "xerife" ? (p.usouBala ? 0 : 1) : null,
+    canShoot: up && g.phase === "day" && R.podeAtirar(p), balas: mine === "xerife" ? p.balas : null,
+    desafiaveis: g.phase === "day" ? R.desafiaveis(g.ps, idx(g, p), g.night + 1) : [], desafio: mine === "pistoleiro" ? p.desafio ?? null : null,
+    duelo: g.phase === "night" ? vistaDuelo(g, idx(g, p)) : null,
     alerts: mine === "veterano" ? p.alerts : null, alert: !!a.alert,
     pr: night && (k0 => k0 === "arauto" || k0 === "pistoleiro")(keyOf(g, p)) ? a.r || null : null,
     canRead: up && g.phase === "day" && mine === "vidente" && !!p.astros && !p.leu, astros: mine === "vidente" ? p.astros || null : null,
@@ -120,18 +128,26 @@ function startDusk(r) {
   const jr = rl(g, "carcereiro"), jp = g.jail != null ? g.ps[g.jail] : null; g.jailNow = null; g.jailFail = null; g.fuga = null;
   if (jr && jp && jp.alive && jp !== jr) { if (jp.role === "lobisomem" && R.luaCheia(g.night)) g.fuga = g.jail; else g.jailNow = g.jail; }
   g.jail = null;
+  g.duelo = R.iniciarDuelo(g.ps, g.night, g.jailNow);
   setTimer(r, INTRO); pushG(r);
 }
 function beginNight(r) {
   const g = r.g; g.phase = "night";
   R.avisosPrisao(g.ps, g.jailNow, g.fuga).forEach(([i, t]) => { const p = g.ps[i]; if (!p) return; p.priv.push("Noite " + g.night + ": " + t); if (p.room === r) sendInfo(p, "⛓️", "Prisão", t); });
+  const u = g.duelo;
+  if (u) {
+    u.avisos.forEach(([i, t]) => { const p = g.ps[i]; p.priv.push("Noite " + g.night + ": " + t); if (p.room === r) sendInfo(p, "⚔️", "Duelo", t); });
+    u.fase = "defesa"; u.ate = Date.now() + NIGHT / 2;
+    const h = setTimeout(() => { if (r.g === g && g.duelo === u && g.phase === "night") { u.fase = "ataque"; u.ate = Date.now() + NIGHT / 2; pushG(r); } }, NIGHT / 2); if (h.unref) h.unref();
+  }
   setTimer(r, NIGHT); pushG(r);
   /* fecha a janela do Lockdown na tela do Prefeito */
   const n = g.night, t = setTimeout(() => { if (r.g === g && g.phase === "night" && g.night === n) pushG(r); }, NIGHT / 2 + 50); if (t.unref) t.unref();
 }
 function beginDay(r) {
   const g = r.g; g.phase = "day"; g.votes = {}; g.noms = {}; g.def = null; g.trials = 0; g.tried = new Set(); g.dn = new Set();
-  g.ps.forEach(p => { p.dissHoje = false; p.elimHoje = false; });
+  g.ps.forEach(p => { p.dissHoje = false; p.elimHoje = false; p.tirouHoje = false; });
+  g.duelo = null;
   setTimer(r, PER_ALIVE * live(g).length); pushG(r);
 }
 function resumeDay(r) {
@@ -195,7 +211,8 @@ function resolveNight(r) {
   }).filter(Boolean);
   if (g.jailNow != null) acoes.unshift("Preso: " + ps[g.jailNow].name);
   const papeis = ps.map(p => R.PAPEIS[p.role][0]);
-  const res = R.resolverNoite({ ps, noite: g.night, escolhas, alerta, executar, lock: g.lock, preso: g.jailNow, fuga: g.fuga, falhaPrisao: g.jailFail, gasolina: g.wet, palpites, papeisInicio: g.inicio });
+  const duelo = R.resolverDuelo(ps, g.duelo);
+  const res = R.resolverNoite({ duelo, ps, noite: g.night, escolhas, alerta, executar, lock: g.lock, preso: g.jailNow, fuga: g.fuga, falhaPrisao: g.jailFail, gasolina: g.wet, palpites, papeisInicio: g.inicio });
   ps.forEach((p, i) => { p.now = res.msgs[i]; p.died = false; res.msgs[i].forEach(t => p.priv.push("Noite " + g.night + ": " + t)); });
   res.mortos.forEach(i => { ps[i].alive = false; ps[i].died = true; ps[i].cause = res.causa.get(i); });
   g.relatorio = acoes.concat(res.msgs.flatMap((l, i) => l.map(t => ps[i].name + " (" + papeis[i] + ") recebeu: " + t)), res.mortos.map(i => "Morreu: " + ps[i].name));
@@ -232,7 +249,7 @@ function startGame(r) {
   r.g = { log: [], relatorio: [], ps: jogam, phase: "setup", night: 0, acts: {}, votes: {}, noms: {}, pub: [], win: null, until: 0, timer: null,
     def: null, tried: new Set(), trials: 0, dn: new Set(), ready: new Set(), vres: "", cond: false, forced: null, dayLeft: 0,
     lock: false, silent: new Set(), paz: 0, jail: null, jailNow: null, jailFail: null, wet: new Set(), imune: null, inicio: jogam.map(p => p.role) };
-  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, known: new Set(), usouBala: false, balas: p.role === "xerifec" ? R.BALAS_CORRUPTO : 0, culpa: false, mChefe: false, mInst: false,
+  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, known: new Set(), usouBala: false, balas: p.role === "xerife" ? R.BALAS_XERIFE : 0, desafio: null, duelados: [], semDuelo: 0, tirouHoje: false, culpa: false, mChefe: false, mInst: false,
     disfarce: null, espiados: [], eliminados: [], elimHoje: false, maldicoes: 0, mortes: 0, usouTiroteio: false, juizRev: false, autor: null, dissHoje: false, diss: [], autoresSec: [], astros: null, leu: false }));
   setTimer(r, SETUP); pushG(r);
 }
@@ -398,6 +415,7 @@ function onMsg(c, m) {
     case "act": {
       const g = r && r.g; if (!g || g.phase !== "night" || !c.alive) return;
       const i = idx(g, c), a = g.acts[i] || {}, k = keyOf(g, c);
+      if (g.duelo && !g.duelo.fim && g.duelo.d === i) return;
       if (m.what === "alert") { if (c.role !== "veterano" || c.alerts < 1 || jailed(g, c)) return; a.alert = !a.alert; }
       else if (m.what === "exec") { if (c.role !== "carcereiro" || g.jailNow == null || c.noExec) return; a.exec = !a.exec; }
       else if (m.what === "role") { if ((k !== "arauto" && k !== "pistoleiro") || jailed(g, c) || !R.PAPEIS[m.role] || (k === "arauto" && m.role === "chefe")) return; a.k = k; a.r = m.role; }
@@ -406,12 +424,6 @@ function onMsg(c, m) {
         if (c.role !== "prefeito" || !c.revealed || c.usedLock || jailed(g, c) || !lockWindow(g)) return;
         c.usedLock = true; g.lock = true;
         announce(r, "🔒", "LOCKDOWN", "O Prefeito trancou a cidade: ninguém pode sair de casa esta noite."); pushG(r); return;
-      }
-      else if (k === "xerifec") {
-        if (!targets(g, c).includes(m.target)) return;
-        if (a.k !== k || !a.ts) a.ts = [];
-        a.k = k; const j = a.ts.indexOf(m.target);
-        if (j >= 0) a.ts.splice(j, 1); else if (a.ts.length < 3) a.ts.push(m.target); else return;
       }
       else { if (!targets(g, c).includes(m.target)) return; a.k = k; a.t = m.target; }
       g.acts[i] = a;
@@ -458,10 +470,23 @@ function onMsg(c, m) {
     }
     case "shoot": {
       const g = r && r.g; if (!g || g.phase !== "day" || !c.alive) return;
-      const i = idx(g, c), t = m.target, x = R.tiro(g.ps, i, t); if (!x) return;
-      if (c.role === "xerife") { c.usouBala = true; if (x.culpa) c.culpa = true; } else { c.balas--; if (x.mChefe) c.mChefe = true; if (x.mInst) c.mInst = true; }
+      const i = idx(g, c), t = m.target, x = R.tiro(g.ps, i, t, m.role); if (!x) return;
+      R.marcarTiro(c, c.role, x);
+      if (x.errou) { const tx = "Você errou o papel: o tiro não aconteceu."; c.priv.push("Dia " + g.night + ": " + tx); sendInfo(c, "💨", "Tiro", tx); send(c, view(g, c)); godView(r); break; }
       const q = g.ps[t]; q.alive = false; q.cause = "tiro"; q.autor = { papel: c.role, idx: [i] }; g.paz = 0; g.pub.push("💥 " + x.texto);
       g.phase = "shot"; setTimer(r, SHOT); announce(r, "💥", "TIRO NA PRAÇA", x.texto, SHOT); pushG(r); break;
+    }
+    case "desafio": {
+      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || !R.desafiar(g.ps, idx(g, c), m.target, g.night + 1)) return;
+      const q = g.ps[m.target], tx = "O Pistoleiro desafiou você para um duelo esta noite.";
+      q.priv.push("Dia " + g.night + ": " + tx); if (q.room === r) sendInfo(q, "⚔️", "Desafio", tx);
+      g.log.push("[Duelo] " + c.name + " desafiou " + q.name + "."); send(c, view(g, c)); godView(r); break;
+    }
+    case "duelo": {
+      const g = r && r.g, u = g && g.duelo; if (!u || g.phase !== "night" || !c.alive) return;
+      const i = idx(g, c);
+      if (u.fase === "defesa" ? !R.defender(g.ps, u, i, m.lista) : !R.atacar(u, i, m.x)) return;
+      send(c, view(g, c)); break;
     }
     case "dissect": {
       const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "coronador" || c.dissHoje) return;
@@ -505,7 +530,7 @@ function onMsg(c, m) {
       if (DAYTIME.includes(g.phase) || g.phase === "verdict" || g.phase === "setup") { if (!g.silent.has(c)) out(g.ps, "pub", c.name); }
       else if (g.phase === "night") {
         const jr = rl(g, "carcereiro");
-        if (jailed(g, c) && m.ch === "maf") return;
+        if (m.ch === "maf" && (jailed(g, c) || (g.duelo && !g.duelo.fim && g.duelo.d === idx(g, c)))) return;
         if (jailed(g, c)) out([c, jr], "jail", c.name);
         else if (m.ch === "jail" && c === jr && g.jailNow != null) out([c, g.ps[g.jailNow]], "jail", "Carcereiro");
         else if (isMafia(c.role)) out(g.ps.filter(p => isMafia(p.role) && p.alive && !jailed(g, p)), "maf", c.name);

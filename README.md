@@ -64,7 +64,6 @@ Passe o endereço `https://NOME.onrender.com` para os amigos. No plano gratuito 
 - **Juiz:** além de condenar sem votação (uma vez), toda noite pode dar **imunidade** a alguém (não a si). No dia seguinte, se essa pessoa for condenada pelos votos, é inocentada; o Juiz fica marcado para todos (⚖️, papel revelado) e o Médico não o protege mais. Se a pessoa não for condenada, nada é revelado.
 - **Coronador (Cidade, único):** de dia disseca um corpo (um por dia) e descobre o papel de quem o matou (Mafioso, Carcereiro, Xerife, "enforcamento"…). De noite investiga alguém: é ou não o autor de algum corpo já dissecado. Autor = quem executou a morte (na Máfia, quem foi à casa).
 - **Vidente (Cidade, único):** toda noite os astros mostram dois papéis sorteados entre os que começaram a partida (repetido aparece "x2"). De dia, uma vez por dia, **Ler a mão**: diz se a pessoa está entre esses dois papéis.
-- **Pistoleiro (Neutro, único):** de noite escolhe um alvo e **Palpitar** o papel: acertou, o alvo morre (Médico e Guarda-Costas podem impedir, Chefão é imune); errou, ele morre no lugar. De dia, uma vez por partida, inicia um **tiroteio** anônimo ("Começou um tiroteio, corram para suas casas!"): ninguém morre e a noite cai. Se for visitado pelo Chantagista, descobre quem é. Vence sozinho ao matar 1 (até 5 jogadores), 2 (6 a 10), 3 (11 a 15) ou 4 (16).
 - **Amaldiçoado (Neutro, único):** de noite troca de papel com o alvo (o alvo vira o Amaldiçoado, sem saber de quem veio). Se o alvo for Neutro ou da Máfia, os dois morrem de Maldição. Quem receber a maldição pela segunda vez morre. Não pode escolher quem já se declarou Prefeito ou foi revelado como Juiz. Vence com o objetivo do papel que assumir.
 - **Vigia:** quem foi bloqueado pela Acompanhante aparece como se não tivesse saído de casa, e não aparece como visitante.
 - No catálogo de papéis a lista agora está em ordem alfabética.
@@ -92,3 +91,9 @@ O anfitrião escolhe quem é Deus (ele mesmo, por padrão). Deus não joga, esco
 ## Modo Caos
 
 De 6 a 16 jogadores. Todos os papéis têm a mesma chance, respeitando o limite de cada um; não há Estrela Cadente. O sorteio é refeito se não sair ninguém da Máfia nem um papel que possa enfrentar a Cidade.
+
+## Pistoleiro, Xerife e Xerife Corrupto
+
+- **Pistoleiro:** desafia de dia e duela à noite (30s de defesa, 30s de ataque). Vence com 1, 2 ou 3 duelos (até 5, 10 ou 16 jogadores).
+- **Xerife Corrupto:** um tiro por dia, acertando o papel do alvo; se errar, 70% de chance de morrer. Vence com 1, 2 ou 3 mortes.
+- **Xerife:** duas balas.

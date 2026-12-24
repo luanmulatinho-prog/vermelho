@@ -447,12 +447,18 @@ function lobbyView(){
 }
 /* ===== HABILIDADES DIURNAS: Disfarce e Eliminação ===== */
 function extraBtn(st){
-  const box=$("tmayor");if(!box||st!=="day")return;
+  $("textra")&&$("textra").remove();const tela=$("tbar");if(!tela||st!=="day")return;
+  const box=document.createElement("div");box.id="textra";box.style.cssText="position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center;z-index:40;pointer-events:none";
   const on=game.online,me=P()[0],papel=me.role.id;
   if(!me.alive)return;
   const disf=papel==="chefe"&&!(on?G.disfarce:me.disfarce),elim=papel==="investigador"&&!(on?G.elimHoje:me.elimHoje);
+  const alvos=on?(G.desafiaveis||[]).map(x=>toL(x)):REGRAS.desafiaveis(norm(),0,game.night+1);
+  if(alvos.length){const d=document.createElement("button");d.className="btn dark";d.textContent="⚔️ Desafio";d.style.cssText="width:auto;pointer-events:auto";box.append(d);tela.parentNode.append(box);
+    d.onclick=()=>{open(`<h2>Desafiar para um duelo</h2><p class="note">Não há como cancelar depois de escolher.</p><div class="chips">${alvos.map(t=>`<button class="chip" data-t="${t}">${esc(P()[t].name)}</button>`).join("")}</div><button class="back" id="x">Fechar</button>`);$("x").onclick=close;
+      sheet.querySelectorAll("[data-t]").forEach(c=>c.onclick=()=>{close();const t=+c.dataset.t;if(on)return netSend({type:"desafio",target:toS(t)});me.desafio=t;renderTown()})}}
   if(!disf&&!elim)return;
-  const b=document.createElement("button");b.className="btn dark";b.textContent=disf?"🎭 Disfarce":"🔎 Eliminação";box.append(b);
+  const b=document.createElement("button");b.className="btn dark";b.textContent=disf?"🎭 Disfarce":"🔎 Eliminação";box.append(b);tela.parentNode.append(box);
+  b.style.cssText="width:auto;pointer-events:auto";
   b.onclick=()=>{
     if(elim){if(on)return netSend({type:"eliminar"});const ps=norm(),t=REGRAS.eliminar(ps,0);me.eliminados=ps[0].eliminados;me.elimHoje=ps[0].elimHoje;renderTown();infoSheet("🔎","Eliminação",t);return}
     open(`<h2>Disfarce</h2><p class="note">A escolha é definitiva.</p><div class="chips">${REGRAS.disfarces().map(id=>`<button class="chip" data-d="${id}">${REGRAS.nome(id)}</button>`).join("")}</div><button class="back" id="x">Cancelar</button>`);
@@ -460,10 +466,40 @@ function extraBtn(st){
     sheet.querySelectorAll("[data-d]").forEach(c=>c.onclick=()=>{close();if(on)return netSend({type:"disfarce",role:c.dataset.d});me.disfarce=c.dataset.d;renderTown()});
   };
 }
+/* ===== DUELO ===== */
+let dueloChave="";
+function dueloUI(v){
+  let el=$("duel");
+  if(!v){if(el)el.remove();dueloChave="";return}
+  const chave=[v.fase,v.defendeu,v.atacou].join();
+  if(el&&chave===dueloChave)return;
+  if(el)el.remove();dueloChave=chave;
+  el=document.createElement("div");el.id="duel";el.style.cssText="position:fixed;inset:0;z-index:998;overflow:auto;background:#1b0e12;color:#eee;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 30px;text-align:center";document.body.append(el);
+  const rot=x=>typeof x==="number"?esc(v.nomes(x)):REGRAS.nome(x),btn=l=>`<div class="chips">${l.map(x=>`<button class="chip" data-x="${x}">${rot(x)}</button>`).join("")}</div>`,p=v.sou==="p",val=x=>p===(v.fase==="defesa")?+x:x;
+  let h=`<h2>⚔️ Duelo · ${v.fase==="defesa"?"Defesa":"Ataque"}</h2><p id="dt"></p>`;
+  if(v.fase==="defesa")h+=v.defendeu?"<p>Defesa pronta. Aguarde o ataque.</p>":`<p>Escolha ${v.faltam} ${p?"nomes para juntar ao seu":"papéis para misturar ao seu"}.</p>${btn(v.defesa)}<p><button class="btn primary" id="dok" disabled>Confirmar</button></p>`;
+  else h+=v.atacou?"<p>Ataque feito. O resultado sai ao amanhecer.</p>":v.ataque?`<p>${p?"Qual é o papel do desafiante?":"Quem é o Pistoleiro?"}</p>${btn(v.ataque)}`:"<p>Aguarde o resultado.</p>";
+  el.innerHTML=h;
+  const sel=new Set();
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const x=val(b.dataset.x);
+    if(v.fase==="ataque")return v.atq(x);
+    if(sel.has(x))sel.delete(x);else if(sel.size<v.faltam)sel.add(x);
+    b.style.background=sel.has(x)?"#a8323e":"";$("dok").disabled=sel.size!==v.faltam});
+  if($("dok"))$("dok").onclick=()=>v.def([...sel]);
+  const conta=()=>{const t=$("dt");if(!t||!el.isConnected)return;t.textContent=v.ate?Math.max(0,Math.ceil((v.ate-Date.now())/1000))+"s":"";setTimeout(conta,500)};conta();
+}
+/* Modo Teste: meu duelo contra um bot */
+function dueloLocal(){
+  const u=game.duelo,ps=norm();
+  if(!u||u.fim||game.phase!=="night"||(u.p!==0&&u.d!==0))return dueloUI(null);
+  const outro=u.p===0?u.d:u.p;
+  dueloUI({sou:u.p===0?"p":"d",fase:u.fase,faltam:u.n-1,defendeu:!!u.def[0],atacou:u.atq[0]!==undefined,defesa:REGRAS.opcoesDefesa(ps,u,0),ataque:u.def[outro]||null,nomes:i=>P()[i].name,
+    def:l=>{if(REGRAS.defender(ps,u,0,l)){u.fase="ataque";dueloLocal()}},atq:x=>{REGRAS.atacar(u,0,x);dueloLocal()}});
+}
 /* ===== MODO DEUS ===== */
 let godEl=null;
 function godBox(){if(!godEl){godEl=document.createElement("div");godEl.style.cssText="position:fixed;inset:0;z-index:999;overflow:auto;background:#14101a;color:#eee;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 40px";document.body.append(godEl)}return godEl}
-function godOff(){if(godEl){godEl.remove();godEl=null}}
+function godOff(){dueloUI(null);if(godEl){godEl.remove();godEl=null}}
 function godSetup(m){
   const el=godBox();
   const op=(v,t,sel)=>`<option value="${v}" ${v===sel?"selected":""}>${t}</option>`;
@@ -504,6 +540,8 @@ function startDeusTeste(n){
     const car=g.ps.findIndex(p=>p.alive&&p.role==="carcereiro");g.preso=null;g.fuga=null;
     if(car>=0){const j=um(vivos().filter(i=>i!==car));if(g.ps[j].role==="lobisomem"&&REGRAS.luaCheia(g.night))g.fuga=j;else g.preso=j}
     g.esc={};g.pal={};g.alerta=new Set();g.exec=new Set();
+    g.duelo=REGRAS.iniciarDuelo(g.ps,g.night,g.preso);
+    if(g.duelo&&!g.duelo.fim){const u=g.duelo;[u.p,u.d].forEach(i=>REGRAS.dueloBot(g.ps,u,i));[u.p,u.d].forEach(i=>REGRAS.dueloBotAtaca(u,i));g.log.push("[Duelo] "+g.ps[u.p].name+" contra "+g.ps[u.d].name+".")}
     vivos().forEach(i=>{
       const p=g.ps[i];if(i===g.preso)return;
       if(p.role==="veterano"&&p.alerts>0&&Math.random()<.3)g.alerta.add(i);
@@ -521,12 +559,14 @@ function startDeusTeste(n){
     const acoes=Object.entries(g.esc).map(([i,t])=>nomes[i]+" → "+[].concat(t).map(x=>x<0?"fósforo":ps[x].name).join(", "));
     g.alerta.forEach(i=>acoes.push(nomes[i]+" → ficou em alerta"));
     if(g.preso!=null)acoes.unshift("Preso: "+ps[g.preso].name);
-    const r=REGRAS.resolverNoite({ps,noite:g.night,escolhas:g.esc,alerta:g.alerta,executar:g.exec,preso:g.preso,fuga:g.fuga,gasolina:g.wet,palpites:g.pal,papeisInicio:g.inicio});
+    const duelo=REGRAS.resolverDuelo(ps,g.duelo);g.duelo=null;
+    const r=REGRAS.resolverNoite({duelo,ps,noite:g.night,escolhas:g.esc,alerta:g.alerta,executar:g.exec,preso:g.preso,fuga:g.fuga,gasolina:g.wet,palpites:g.pal,papeisInicio:g.inicio});
     r.mortos.forEach(i=>{ps[i].alive=false;ps[i].cause=r.causa.get(i)});
     g.rel=acoes.concat(r.msgs.flatMap((l,i)=>l.map(t=>nomes[i]+" recebeu: "+t)),r.mortos.map(i=>"Morreu: "+ps[i].name));
     REGRAS.aplicarNoite(ps,r);
     r.usouAlerta.forEach(i=>ps[i].alerts--);r.culpa.forEach(i=>ps[i].culpa=false);r.semExec.forEach(i=>ps[i].noExec=true);
-    ps.forEach((p,i)=>{p.leu=false;p.dissHoje=false;p.elimHoje=false;if(!p.alive)return;
+    ps.forEach((p,i)=>{p.leu=false;p.dissHoje=false;p.elimHoje=false;p.tirouHoje=false;if(!p.alive)return;
+      if(p.role==="pistoleiro"){const o=REGRAS.desafiaveis(ps,i,g.night+1);if(o.length){const t=um(o);REGRAS.desafiar(ps,i,t,g.night+1);g.rel.push(nomes[i]+" desafiou "+ps[t].name+".")}}
       if(p.role==="chefe"&&!p.disfarce){const t=REGRAS.disfarcar(ps,i,um(REGRAS.disfarces()));if(t)g.rel.push(nomes[i]+": "+t)}
       if(p.role==="investigador"){const t=REGRAS.eliminar(ps,i);if(t)g.rel.push(nomes[i]+" descobriu: "+t)}});
     g.paz=r.mortos.length?0:g.paz+1;g.pub=[].concat(r.aviso);g.phase="day";fim();
@@ -551,7 +591,7 @@ function startDeusTeste(n){
       const vals=js.map(p=>wish&&wish.id===p.id?wish.v:o.roles[p.id]||""),x=REGRAS.montarDeus(vals);
       if(x.erro)return papeis({erro:x.erro,vals:js.map((p,i)=>[p.id,vals[i]])});
       g={night:0,phase:"setup",paz:0,wet:new Set(),inicio:x.deck,log:[],pub:[],rel:[],win:null,
-        ps:x.deck.map((role,i)=>({name:js[i].name,role,alive:true,alerts:3,balas:role==="xerifec"?REGRAS.BALAS_CORRUPTO:0,mortes:0,maldicoes:0}))};
+        ps:x.deck.map((role,i)=>({name:js[i].name,role,alive:true,alerts:3,balas:role==="xerife"?REGRAS.BALAS_XERIFE:0,mortes:0,maldicoes:0}))};
       return view();
     }
     if(o.type==="godnext")avancar();
@@ -673,17 +713,17 @@ const ROLES=[
    atributos:"",
    objetivo:"Seja o único sobrevivente. Você também vence se sobrarem só você e o Chefão da Máfia."},
   {id:"xerifec",nome:"Xerife Corrupto",emoji:"🤠",img:IMG.xerifec,lealdade:"Neutro",
-   dia:[["Tiro", "Você tem duas balas. O tiro mostra o papel da vítima a todos por 10 segundos e toca o toque de recolher."]],
-   noite:[["Revista Geral", "Reviste até 3 casas para saber se o líder da Máfia está em uma delas."]],
-   atributos:"A mensagem do tiro é a mesma do Xerife. Para o Espião, você aparece como Xerife ou Xerife Corrupto; para o Coronador, como Xerife.",
-   objetivo:"Assassine o Chefão da Máfia e um papel institucional da Cidade (Detetive, Prefeito, Xerife ou Carcereiro)."},
+   dia:[["Tiro", "Uma vez por dia, escolha um alvo e adivinhe o papel dele. Se acertar, ele morre. Se errar, nada acontece e você tem 70% de chance de morrer na noite seguinte."]],
+   noite:[],
+   atributos:"",
+   objetivo:"Vença sozinho ao assassinar: 1 jogador (até 5 na partida), 2 (6 a 10) ou 3 (11 a 16)."},
   {id:"veterano",nome:"Veterano",emoji:"🛡️",img:IMG.veterano,lealdade:"Cidade",
    dia:[],
    noite:[["Alerta", "Atire em qualquer um que entrar na sua casa (3 vezes por partida)."]],
    atributos:"Em alerta, você não pode ser morto. Você é imune a distrações, mas pode ser preso, e preso não fica em alerta.",
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"xerife",nome:"Xerife",emoji:"🤠",img:IMG.xerife,lealdade:"Cidade",
-   dia:[["Tiro", "Você tem uma bala. O tiro mostra o papel da vítima a todos por 10 segundos e toca o toque de recolher."]],
+   dia:[["Tiro", "Você tem duas balas. O tiro mostra o papel da vítima a todos por 10 segundos e toca o toque de recolher."]],
    noite:[],
    atributos:"Se matar alguém leal à Cidade, há 70% de chance de você se matar por culpa na noite seguinte. Você vê os alvos da Máfia e, depois de atirar, não pode ser protegido pelo Médico.",
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
@@ -728,10 +768,10 @@ const ROLES=[
    atributos:"",
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"pistoleiro",nome:"Pistoleiro",emoji:"💥",img:IMG.pistoleiro,lealdade:"Neutro",
-   dia:[["Tiroteio", "Uma vez por partida, inicie um tiroteio anônimo: ninguém morre e a noite cai."]],
-   noite:[["Palpite", "Escolha um alvo e diga o papel dele. Se acertar, ele morre; se errar, você morre."]],
-   atributos:"Se um Chantagista o visitar, você descobre quem é.",
-   objetivo:"Vença sozinho ao assassinar: 1 jogador (até 5 na partida), 2 (6 a 10), 3 (11 a 15) ou 4 (16)."},
+   dia:[["Tiroteio", "Uma vez por partida, inicie um tiroteio anônimo: ninguém morre e a noite cai."], ["Desafio", "Escolha um desafiante para duelar durante a noite. Ele é avisado na hora e o desafio não pode ser cancelado."]],
+   noite:[["Duelo", "Defesa (30s): o desafiante escolhe 4 papéis para misturar ao dele, e você escolhe 4 nomes para juntar ao seu (menos, se houver menos de 5 vivos). Ataque (30s): cada um tenta acertar a resposta. Só morre quem errar quando o outro acertar, ou quem não se defender."]],
+   atributos:"Não duela duas vezes com a mesma pessoa. Se errar e sobreviver, não duela na noite seguinte. O duelo impede a habilidade do desafiante. Desafiar o Chefão, o Xerife ou um Lobisomem na Lua Cheia mata você no início da noite.",
+   objetivo:"Vença sozinho ao ganhar duelos: 1 (até 5 jogadores), 2 (6 a 10) ou 3 (11 a 16)."},
   {id:"amaldicoado",nome:"Amaldiçoado",emoji:"☠️",img:IMG.amaldicoado,lealdade:"Neutro",
    dia:[],
    noite:[["Maldição", "Troque de papel com seu alvo."]],
@@ -770,7 +810,7 @@ function testLobby(keep){
 function startGame(ps){
   const deck=REGRAS.sortear(ps.length,testCfg,testRole?{i:0,fac:REGRAS.faccao(testRole),papel:testRole}:undefined);
   if(!deck)return;
-  ps.forEach((p,i)=>{p.role=ROLES.find(r=>r.id===deck[i]);p.seen=false;p.alive=true;p.alerts=3;p.usouBala=false;p.balas=p.role.id==="xerifec"?REGRAS.BALAS_CORRUPTO:0;p.culpa=false;p.mChefe=false;p.mInst=false;p.maldicoes=0;p.mortes=0;p.usouTiroteio=false;p.juizRev=false;p.autor=null;p.disfarce=null;p.espiados=[];p.eliminados=[];p.elimHoje=false;p.dissHoje=false;p.diss=[];p.autoresSec=[];p.astros=null;p.leu=false;p.house=i?rnd(HOUSEKINDS)[0]:testHouse});
+  ps.forEach((p,i)=>{p.role=ROLES.find(r=>r.id===deck[i]);p.seen=false;p.alive=true;p.alerts=3;p.usouBala=false;p.balas=p.role.id==="xerife"?REGRAS.BALAS_XERIFE:0;p.desafio=null;p.duelados=[];p.semDuelo=0;p.tirouHoje=false;p.culpa=false;p.mChefe=false;p.mInst=false;p.maldicoes=0;p.mortes=0;p.usouTiroteio=false;p.juizRev=false;p.autor=null;p.disfarce=null;p.espiados=[];p.eliminados=[];p.elimHoje=false;p.dissHoje=false;p.diss=[];p.autoresSec=[];p.astros=null;p.leu=false;p.house=i?rnd(HOUSEKINDS)[0]:testHouse});
   const od=[...Array(CH.length).keys()].sort(()=>Math.random()-.5);ps.forEach((p,i)=>p.ch=od[i]);game={players:ps,night:0,paz:0,wet:new Set(),inicio:ps.map(p=>p.role.id),imune:null};$("tchars").innerHTML="";revealView();
 }
 function revealView(){
@@ -826,10 +866,8 @@ const ACT={
  encapuzado:{t:"Em qual casa você quer fazer a emboscada?",ok:(p,m)=>p!==m},
  arauto:{t:"Escolha um jogador e toque em Apurar para escolher um papel.",ok:(p,m)=>p!==m,role:"Apurar"},
  guarda:{t:"Quem você quer proteger esta noite?",ok:(p,m)=>p!==m},
- xerifec:{t:"Escolha até 3 casas para a revista geral.",ok:(p,m)=>p!==m,multi:true},
  juiz:{t:"Quem receberá imunidade no julgamento de amanhã? (não pode ser você)",ok:(p,m)=>p!==m},
  coronador:{t:"Quem você quer investigar? Descubra se é o autor da morte de algum corpo que você dissecou.",ok:(p,m)=>p!==m},
- pistoleiro:{t:"Escolha quem assassinar e toque em Palpitar para dizer o papel dele. Se errar, você morre.",ok:(p,m)=>p!==m,role:"Palpitar"},
  amaldicoado:{t:"Quem receberá a maldição? Vocês trocarão de papel.",ok:(p,m)=>p!==m&&!p.revealed&&!p.jz},
  vidente:{t:"Você lerá os astros esta noite. Nada a escolher: as informações chegam ao amanhecer.",ok:()=>false,none:true}
 };
@@ -860,7 +898,7 @@ function askLock(){
   $("lkyes").onclick=()=>{close();if(game&&game.online)return netSend({type:"act",what:"lock"});const m=P()[0];if(!lockWindow()||m.usedLock||!m.alive)return renderTown();m.usedLock=true;setLock(true)};
   $("lkno").onclick=close;
 }
-const shootOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&(game.online?!!(G&&G.canShoot):me.role.id==="xerife"?!me.usouBala:me.role.id==="xerifec"&&me.balas>0)};
+const shootOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&(game.online?!!(G&&G.canShoot):REGRAS.podeAtirar({role:me.role.id,alive:true,balas:me.balas,tirouHoje:me.tirouHoje}))};
 const gunOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&me.role.id==="pistoleiro"&&(game.online?!!(G&&G.canGun):!me.usouTiroteio)};
 const readOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&me.role.id==="vidente"&&(game.online?!!(G&&G.canRead):!!me.astros&&!me.leu)};
 const dissOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&me.role.id==="coronador"&&(game.online?!!(G&&G.canDissect):!me.dissHoje)};
@@ -900,16 +938,20 @@ function setPapel(id){
 }
 function askShoot(t){
   const p=P()[t],me=P()[0];if(!shootOk()||!p||!p.alive||p.me)return;
-  const xe=me.role.id==="xerife",bal=game.online?G.balas:(xe?1:me.balas);
-  open(`<h2>Atirar em ${esc(p.name)}?</h2><p class="note">Um toque de recolher é tocado <b>imediatamente</b> e o papel de ${esc(p.name)} é revelado a todos.${xe?" Você só tem <b>uma bala</b>. Se matar alguém leal à Cidade, há 70% de chance de você se matar por culpa na noite seguinte.":" Balas restantes: <b>"+bal+"</b>."}</p><button class="btn primary" id="shyes">Atirar</button><button class="back" id="shno">Cancelar</button>`);
+  if(me.role.id==="xerifec"){
+    open(`<h2>Atirar em ${esc(p.name)}?</h2><p class="note">Toque no papel dele. Se errar, o tiro não sai e você tem 70% de chance de morrer na próxima noite.</p><div class="chips">${REGRAS.IDS.map(id=>`<button class="chip" data-g="${id}">${REGRAS.nome(id)}</button>`).join("")}</div><button class="back" id="shno">Cancelar</button>`);
+    sheet.querySelectorAll("[data-g]").forEach(c=>c.onclick=()=>{close();fire(0,t,c.dataset.g)});$("shno").onclick=close;return;
+  }
+  open(`<h2>Atirar em ${esc(p.name)}?</h2><p class="note">O papel de ${esc(p.name)} é revelado a todos e a noite cai. Balas: <b>${game.online?G.balas:me.balas}</b>. Se matar alguém da Cidade, há 70% de chance de você se matar por culpa.</p><button class="btn primary" id="shyes">Atirar</button><button class="back" id="shno">Cancelar</button>`);
   $("shyes").onclick=()=>{close();fire(0,t)};$("shno").onclick=close;
 }
-function fire(i,t){
-  if(game&&game.online)return netSend({type:"shoot",target:toS(t)});
+function fire(i,t,g){
+  if(game&&game.online)return netSend({type:"shoot",target:toS(t),role:g});
   if(!game||game.phase!=="day")return;
-  const x=REGRAS.tiro(norm(),i,t);if(!x)return;
+  const x=REGRAS.tiro(norm(),i,t,g);if(!x)return;
   const p=P()[i],q=P()[t];
-  if(p.role.id==="xerife"){p.usouBala=true;if(x.culpa)p.culpa=true}else{p.balas--;if(x.mChefe)p.mChefe=true;if(x.mInst)p.mInst=true}
+  REGRAS.marcarTiro(p,p.role.id,x);
+  if(x.errou){if(p.me)infoSheet("💨","Tiro","Você errou o papel: o tiro não aconteceu.");renderTown();return}
   q.alive=false;q.cause="tiro";q.autor={papel:p.role.id,idx:[i]};game.paz=0;const tx=x.texto.replace(/^O Xerife Você /,"Você, o Xerife, ");(game.pub=game.pub||[]).push("💥 "+tx);
   $("tinfo").classList.remove("on");close();chSet(t,{vis:false});
   game.phase="shot";game.until=T()+10000;
@@ -938,7 +980,7 @@ const Q='<button class="btn dark" id="q">Sair da Partida</button>';
 const P=()=>game.players,al=()=>P().filter(p=>p.alive),mafia=p=>p.role.lealdade==="Máfia",
  rl=id=>al().find(p=>p.role.id===id),rnd=a=>a[Math.floor(Math.random()*a.length)],
  win=()=>REGRAS.vencedor(norm(),game.paz),
-  norm=()=>P().map(p=>({name:p.name,role:p.role.id,alive:p.alive,revealed:p.revealed,alerts:p.alerts,noExec:p.noExec,usedJudge:p.usedJudge,cause:p.cause,usouBala:p.usouBala,balas:p.balas,culpa:p.culpa,mChefe:p.mChefe,mInst:p.mInst,maldicoes:p.maldicoes,mortes:p.mortes,juizRev:p.juizRev,autor:p.autor,disfarce:p.disfarce,espiados:p.espiados,astros:p.astros,leu:p.leu,diss:p.diss,autoresSec:p.autoresSec})),
+  norm=()=>P().map(p=>({name:p.name,role:p.role.id,alive:p.alive,revealed:p.revealed,alerts:p.alerts,noExec:p.noExec,usedJudge:p.usedJudge,cause:p.cause,usouBala:p.usouBala,balas:p.balas,desafio:p.desafio,duelados:p.duelados,semDuelo:p.semDuelo,tirouHoje:p.tirouHoje,culpa:p.culpa,mChefe:p.mChefe,mInst:p.mInst,maldicoes:p.maldicoes,mortes:p.mortes,juizRev:p.juizRev,autor:p.autor,disfarce:p.disfarce,espiados:p.espiados,astros:p.astros,leu:p.leu,diss:p.diss,autoresSec:p.autoresSec})),
  team=me=>mafia(me)?`<p class="note">Sua equipe: ${P().filter(mafia).map(p=>hl(p.name+(p.alive?"":" ✝")+" ("+p.role.nome+")")).join(", ")}</p>`:"";
 function scr(h,fn){$("tinfo").classList.remove("on");game.cur=fn;if($("town").classList.contains("on"))renderTown();open(h+Q);$("q").onclick=()=>askLeave(fn)}
 function botPick(k,p,o){
@@ -968,6 +1010,12 @@ function startNight(msg){
 }
 function beginNight(){
   const me=P()[0],k=keyOf(me),jme=game.jailNow===0&&me.alive,a=!jme&&k&&ACT[k];
+  {const ps=norm();
+   const bi=ps.findIndex((p,i)=>i&&p.alive&&p.role==="pistoleiro"&&p.desafio==null);
+   if(bi>0){const o=REGRAS.desafiaveis(ps,bi,game.night);if(o.length&&Math.random()<.7)ps[bi].desafio=rnd(o)}
+   const u=REGRAS.iniciarDuelo(ps,game.night,game.jailNow);ps.forEach((p,i)=>{P()[i].desafio=p.desafio;P()[i].duelados=p.duelados});game.duelo=u;
+   if(u&&!u.fim){u.fase="defesa";[u.p,u.d].forEach(i=>{if(i)REGRAS.dueloBot(ps,u,i)})}
+   setTimeout(dueloLocal,50);const av=u&&u.avisos.find(a=>a[0]===0);if(av)infoSheet("⚔️","Duelo",av[1])}
   grade("reset");game.lock=false;{const bm=al().find(p=>!p.me&&p.role.id==="prefeito"&&p.revealed);game.botLock=bm&&!bm.usedLock&&Math.random()<.25?T()+3000+Math.random()*26000:null;game.botLockBy=bm?P().indexOf(bm):-1}
   game.idx=2*game.night-1;game.mode="night";
   game.target=a?{k,a,me}:null;
@@ -995,7 +1043,7 @@ function afterSecret(){
   playAnim("day",`<div class="em">☀️</div><div class="big">Dia ${game.night+1}</div>`,5000,beginDay);
 }
 function beginDay(){
-  const now=T(),alive=al(),dur=30*alive.length*1000;P().forEach(p=>{p.dissHoje=false;p.elimHoje=false});
+  const now=T(),alive=al(),dur=30*alive.length*1000;P().forEach(p=>{p.dissHoje=false;p.elimHoje=false;p.tirouHoje=false});game.duelo=null;$("duel")&&$("duel").remove();
   game.idx=2*game.night;game.mode="day";game.phase="day";game.until=now+dur;
   game.trials=0;game.tried=new Set();game.noms={};game.target=null;game.def=null;
   game.sus=alive.filter(p=>!p.me).sort(()=>Math.random()-.5).slice(0,2).map(p=>P().indexOf(p));
@@ -1007,7 +1055,7 @@ function beginDay(){
 }
 function botNominate(b){
   const p=P()[b];if(!p.alive)return;
-  if((p.role.id==="xerife"&&!p.usouBala&&Math.random()<.1)||(p.role.id==="xerifec"&&p.balas>0&&Math.random()<.25)){const o=al().filter(x=>x!==p);if(o.length){fire(b,P().indexOf(rnd(o)));return}}
+  if((p.role.id==="xerife"&&p.balas>0&&Math.random()<.1)||(p.role.id==="xerifec"&&!p.tirouHoje&&Math.random()<.25)){const o=al().filter(x=>x!==p);if(o.length){fire(b,P().indexOf(rnd(o)),rnd(REGRAS.IDS));return}}
   if(p.role.id==="prefeito"){if(!p.revealed){if(Math.random()<.35){reveal(b);return}}else if(!p.usedRec&&Math.random()<.07){recolher(b);return}}
   if(p.role.id==="carcereiro"&&game.jail==null&&Math.random()<.7){const o=al().filter(x=>x!==p);if(o.length){game.jail=P().indexOf(rnd(o));return}}
   if(p.role.id==="coringa"&&!game.tried.has(b)&&Math.random()<.6){game.noms[b]=b;checkTrial();return}
@@ -1137,6 +1185,7 @@ function onlineSync(m){
     Object.assign(p,{name:q.n,tag:tagDe(q.n),alive:q.a,role:q.r?roleOf(q.r):SEM_PAPEL,revealed:q.m,jz:q.jz,slot:q.s,ch:q.c});
   });
   const me=P()[0],st=m.phase,set=a=>new Set(a.map(toL));
+  dueloUI(m.duelo&&Object.assign({},m.duelo,{nomes:i=>(P()[toL(i)]||{}).name||"?",def:l=>netSend({type:"duelo",lista:l}),atq:x=>netSend({type:"duelo",x})}));
   Object.assign(me,{balas:m.balas,alerts:m.alerts||0,usedLock:m.usedLock,usedRec:m.usedRec,usedJudge:m.usedJudge,noExec:m.noExec});
   game.night=m.night;game.until=T()+m.left;game.phase=["dusk","secret","dawn"].includes(st)?"anim":st;
   game.idx=st==="setup"?0:["dusk","night","secret"].includes(st)?2*m.night-1:2*m.night;
@@ -1256,7 +1305,10 @@ function resolveNight(){
     if(p.role.id==="veterano"&&p.alerts>0&&(p.me?!!A.alerta:Math.random()<.35))alerta.add(i);
     if(p.role.id==="carcereiro"&&(p.me?!!A.executar:Math.random()<.25))executar.add(i);
   });
-  const r=REGRAS.resolverNoite({ps:norm(),noite:game.night,escolhas,alerta,executar,lock:game.lock,preso:game.jailNow,fuga:game.fuga,falhaPrisao:game.jailFail,gasolina:game.wet,palpites,papeisInicio:game.inicio});
+  let duelo=null;
+  if(game.duelo){const u=game.duelo,ps=norm();if(!u.fim)[u.p,u.d].forEach(i=>{if(i)REGRAS.dueloBotAtaca(u,i)});duelo=REGRAS.resolverDuelo(ps,u);if(!u.fim){P()[u.p].mortes=ps[u.p].mortes;P()[u.p].semDuelo=ps[u.p].semDuelo}game.duelo=null}
+  dueloUI(null);
+  const r=REGRAS.resolverNoite({duelo,ps:norm(),noite:game.night,escolhas,alerta,executar,lock:game.lock,preso:game.jailNow,fuga:game.fuga,falhaPrisao:game.jailFail,gasolina:game.wet,palpites,papeisInicio:game.inicio});
   r.usouAlerta.forEach(i=>P()[i].alerts--);
   r.culpa.forEach(i=>{P()[i].culpa=false});
   r.semExec.forEach(i=>P()[i].noExec=true);
