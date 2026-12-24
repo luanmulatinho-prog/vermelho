@@ -114,6 +114,7 @@ function view(g, p) {
     disfarce: mine === "chefe" ? p.disfarce || null : null, elimHoje: !!p.elimHoje,
     canDissect: up && g.phase === "day" && mine === "coronador" && !p.dissHoje, dissected: mine === "coronador" ? p.diss || [] : [],
     canGun: up && g.phase === "day" && (mine === "pistoleiro" || mine === "mafioso") && !p.usouTiroteio, kills: mine === "pistoleiro" ? p.mortes || 0 : null,
+    uivadas: g.ps.uivadas || [], canHowl: up && g.phase === "day" && R.podeUivar(p),
     match: a.k === "incendiario" && a.t === -1, wet: mine === "incendiario" ? [...g.wet] : [] };
 }
 function godView(r) {
@@ -130,7 +131,7 @@ function setTimer(r, ms) { const g = r.g; clearTimeout(g.timer); if (g.paused) {
 function startDusk(r) {
   const g = r.g; g.night++; g.phase = "dusk"; g.acts = {}; g.votes = {}; g.noms = {}; g.def = null; g.lock = false; g.silent = new Set(); g.pub = [];
   const jr = rl(g, "carcereiro"), jp = g.jail != null ? g.ps[g.jail] : null; g.jailNow = null; g.jailFail = null; g.fuga = null;
-  if (jr && jp && jp.alive && jp !== jr) { if (jp.role === "lobisomem" && R.luaCheia(g.night)) g.fuga = g.jail; else g.jailNow = g.jail; }
+  if (jr && jp && jp.alive && jp !== jr) { if (jp.role === "lobisomem" && R.luaCheia(g.night, g.ps)) g.fuga = g.jail; else g.jailNow = g.jail; }
   g.jail = null;
   g.duelo = R.iniciarDuelo(g.ps, g.night, g.jailNow);
   setTimer(r, INTRO); pushG(r);
@@ -253,7 +254,7 @@ function startGame(r) {
   r.g = { log: [], relatorio: [], ps: jogam, phase: "setup", night: 0, acts: {}, votes: {}, noms: {}, pub: [], win: null, until: 0, timer: null,
     def: null, tried: new Set(), trials: 0, dn: new Set(), ready: new Set(), vres: "", cond: false, forced: null, dayLeft: 0,
     lock: false, silent: new Set(), paz: 0, jail: null, jailNow: null, jailFail: null, wet: new Set(), imune: null, inicio: jogam.map(p => p.role) };
-  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, marca: null, vistos: new Map(), known: new Set(), usouBala: false, balas: p.role === "xerife" ? R.BALAS_XERIFE : 0, desafio: null, duelados: [], semDuelo: 0, tirouHoje: false, culpa: false, mChefe: false, mInst: false,
+  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, marca: null, vistos: new Map(), known: new Set(), usouBala: false, balas: p.role === "xerife" ? R.BALAS_XERIFE : 0, desafio: null, duelados: [], semDuelo: 0, tirouHoje: false, culpa: false, mChefe: false, mInst: false, usouUivo: false, farejados: [],
     disfarce: null, espiados: [], eliminados: [], elimHoje: false, maldicoes: 0, mortes: 0, usouTiroteio: false, juizRev: false, autor: null, dissHoje: false, diss: [], autoresSec: [], astros: null, leu: false }));
   setTimer(r, SETUP); pushG(r);
 }
@@ -579,6 +580,12 @@ function onMsg(c, m, conn) {
       g.ps.forEach(p => { if (p !== c && p.alive && (p.role === "xerife" || p.role === "xerifec")) { p.vistos.set(c, c.role); const tx = "Você reconheceu quem iniciou o tiroteio: " + c.name + " é o " + R.PAPEIS[c.role][0] + "."; p.priv.push("Dia " + g.night + ": " + tx); if (p.room === r) sendInfo(p, "🔎", "Tiroteio", tx); } });
       g.log.push("[Tiroteio] " + c.name + " iniciou um tiroteio.");
       g.pub.push("💥 " + t); announce(r, "💥", "TIROTEIO", t); startDusk(r); break;
+    }
+    case "howl": {
+      const g = r && r.g; if (!g || g.phase !== "day" || !R.podeUivar(c)) return;
+      const t = R.uivar(g.ps, c, g.night);
+      g.log.push("[Uivo] " + c.name + " uivou."); startDusk(r);
+      g.pub.push("🐺 " + t); announce(r, "🐺", "UIVO", t); pushG(r); break;
     }
     case "reveal": {
       const g = r && r.g; if (!g || !DAYTIME.includes(g.phase) || !c.alive || c.role !== "prefeito" || c.revealed) return;

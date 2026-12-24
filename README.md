@@ -56,7 +56,7 @@ Passe o endereço `https://NOME.onrender.com` para os amigos. No plano gratuito 
 
 - **Xerife (Cidade, único, categoria Ataque):** uma bala, só de dia. O tiro mostra a todos o papel da vítima por 10 s e toca o toque de recolher na hora. Se matar alguém leal à Cidade, tem 70% de chance de se matar por culpa na noite seguinte. Vê os alvos da Máfia nas informações secretas e o Médico não o protege depois do tiro.
 - **Xerife Corrupto (Neutro, único):** faz uma revista noturna em até 3 casas (descobre só se há o Chefão entre elas; cada casa revistada conta como uma visita) e tem duas balas, com a mesma mensagem do Xerife. Para o Espião, os dois aparecem como "Xerife, Xerife Corrupto".
-- **Guarda-Costas (Cidade, único, categoria Proteção):** protege uma pessoa. Se o alvo for atacado, morre no lugar e leva o atacante (se não for imune). Lobisomem e fogo do Incendiário matam os dois. Se um Encapuzado visitar o alvo, o Guarda-Costas o mata sem morrer. O tiro do Veterano não conta como ataque.
+- **Guarda-Costas (Cidade, único, categoria Proteção):** protege uma pessoa. Se o alvo for atacado, morre no lugar e leva o atacante (se não for imune). Lobisomem e fogo do Incendiário matam os dois. Mata o Encapuzado se um visitar o outro ou se os dois visitarem a mesma casa; o Encapuzado nunca o mata. O tiro do Veterano não conta como ataque.
 
 ## Papéis da última atualização
 
@@ -82,7 +82,16 @@ Defina uma licença antes de tornar o repositório público.
 - **Carcereiro:** Chefão preso passa a escolha ao Mafioso e sobrevive à execução; presos não falam no chat da Máfia; a Máfia é avisada; o Veterano preso não fica em alerta; o Encapuzado que embosca a casa mata quem tentar visitar o preso; Lobisomem na lua cheia foge e mata o Carcereiro.
 - **Coronador:** incriminados aparecem como culpados; o corpo diz sempre "Xerife"; a maldição não passa os corpos dissecados.
 - **Autoria:** todos os atacantes de uma morte contam para o Coronador e o Detetive.
-- **Guarda-Costas:** sempre mata o Encapuzado quando se encontram, inclusive na casa de um preso.
+- **Guarda-Costas:** mata o Encapuzado se um visitar o outro ou se os dois visitarem a mesma casa (inclusive a de um preso, e quando o Encapuzado lidera o ataque da Máfia). O Encapuzado nunca o mata. Guarda-Costas distraído ou preso não mata ninguém, mas também não morre para o Encapuzado.
+
+## Lobisomem
+
+- **Uivar (de dia, uma vez por partida):** a noite cai na hora, com Lua Cheia. Todos leem "Um Lobisomem uivou, adiantando a próxima Lua Cheia.", sem saber quem foi. O ciclo das fases não muda.
+- **Farejar (noites sem Lua Cheia):** descobre o papel de alguém com 50% de acerto; no erro, aparece outro papel. Conta como visita. Não pode farejar a mesma pessoa duas vezes.
+
+## Incendiário
+
+- Quem tem a casa molhada é avisado nas informações secretas: "Sua casa foi banhada em gasolina por um Incendiário."
 
 ## Modo Deus
 

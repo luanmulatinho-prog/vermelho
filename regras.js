@@ -137,9 +137,14 @@
      jogadores: [{name, role, alive, revealed, alerts, noExec, cause}] */
   const APOIO = ["chantagista", "incriminador", "investigador", "encapuzado"];
   const NOTURNOS = ["vigia", "medico", "detetive", "acompanhante", "espiao", "serial", "medium", "lobisomem", "incendiario", "arauto", "guarda", "juiz", "coronador", "vidente", "amaldicoado"];
-  const SAEM = ["medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "chefe", "serial", "lobisomem", "incendiario", "encapuzado", "arauto", "guarda", "juiz", "coronador", "pistoleiro", "amaldicoado"];
+  const SAEM = ["medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "chefe", "serial", "lobisomem", "incendiario", "encapuzado", "arauto", "guarda", "juiz", "coronador", "pistoleiro", "amaldicoado", "faro"];
   const CAUSA = { duelo: "um duelo", pistoleiro: "tiro de um Pistoleiro", pistoleiroerro: "palpite errado de um Pistoleiro", maldicao: "Maldição", mafia: "assassinato pela Máfia", serial: "facadas de um Serial-Killer", lobo: "ataque de um Lobisomem", fogo: "queimaduras de um incêndio", vet: "tiro de um Veterano em alerta", emb: "emboscada na porta de casa", exec: "execução pelo Carcereiro", enf: "enforcamento pela Cidade", guarda: "morto por um Guarda-Costas", tiro: "tiro do Xerife", culpa: "remorso (suicídio por culpa)" };
-  const luaCheia = noite => noite % 4 === 0;
+  /* "estado" guarda em .uivadas as noites de Lua Cheia adiantadas pelo Lobisomem; o ciclo de 4 noites não muda */
+  const luaCheia = (noite, estado) => noite % 4 === 0 || !!(estado && estado.uivadas && estado.uivadas.includes(noite));
+  const UIVO = "Um Lobisomem uivou, adiantando a próxima Lua Cheia.";
+  const podeUivar = p => !!p && p.alive && p.role === "lobisomem" && !p.usouUivo;
+  /* uso único; quem chama confere podeUivar e faz a noite cair. "noite" é a última que passou */
+  function uivar(estado, p, noite) { p.usouUivo = true; estado.uivadas = (estado.uivadas || []).concat(noite + 1); return UIVO; }
   const INSTITUCIONAIS = ["detetive", "prefeito", "xerife", "carcereiro"];
   const CHANCE_CULPA = 0.7, BALAS_XERIFE = 2;
   const vivo = (ps, id) => ps.findIndex(p => p.alive && p.role === id);
@@ -165,7 +170,7 @@
     if (!ps[d].alive) return null;
     if (preso === p || preso === d) return { p, d, fim: true, avisos: [p, d].map(i => [i, "O duelo foi cancelado: um dos duelistas está preso."]) };
     const r = ps[d].role;
-    if (r === "chefe" || r === "xerife" || (r === "lobisomem" && luaCheia(noite))) return { p, d, fim: true, morreu: p, avisos: [[p, "Você desafiou a pessoa errada e morreu antes de o duelo começar."]] };
+    if (r === "chefe" || r === "xerife" || (r === "lobisomem" && luaCheia(noite, ps))) return { p, d, fim: true, morreu: p, avisos: [[p, "Você desafiou a pessoa errada e morreu antes de o duelo começar."]] };
     ps[p].duelados = (ps[p].duelados || []).concat(d); /* só conta quando o duelo acontece */
     const duelo = { p, d, noite, atq: {}, avisos: [] };
     if (ehMafia(r)) ps.forEach((q, i) => { if (i !== d && q.alive && ehMafia(q.role)) duelo.avisos.push([i, ps[d].name + " foi desafiado para um duelo e não participa do chat esta noite."]); });
@@ -209,7 +214,7 @@
     const p = ps[i];
     if (!p || !p.alive) return null;
     if (ehMafia(p.role)) return comando(ps, preso) === i ? "chefe" : APOIO.includes(p.role) ? p.role : null;
-    if (p.role === "lobisomem" && !luaCheia(noite)) return null;
+    if (p.role === "lobisomem" && !luaCheia(noite, ps)) return "faro";
     return NOTURNOS.includes(p.role) ? p.role : null;
   }
   function podeAlvo(k, ps, t, i) {
@@ -222,12 +227,13 @@
     if (k === "lobisomem") return true;
     if (k === "chefe" || k === "chantagista" || k === "incriminador" || k === "investigador") return !ehMafia(q.role);
     if (k === "espiao" && (ps[i].espiados || []).includes(t)) return false;
+    if (k === "faro" && (ps[i].farejados || []).includes(t)) return false;
     return t !== i;
   }
   /* resultado do Detetive. Quem já matou outro jogador é Assassino, mesmo se incriminado */
   function suspeita(ps, t, autores, forjado, noite) {
     const r = ps[t].role, bem = "Cidadão de bem";
-    if (r === "chefe" || (r === "lobisomem" && !luaCheia(noite))) return bem;
+    if (r === "chefe" || (r === "lobisomem" && !luaCheia(noite, ps))) return bem;
     const matouOutro = (a, vitima) => vitima !== t && !!a && a.idx.includes(t);
     if (ps.some((v, i) => matouOutro(v.autor, i)) || [...autores].some(([i, a]) => matouOutro(a, i))) return "Assassino";
     return faccao(r) === "Cidade" && !forjado ? bem : "Suspeito";
@@ -314,7 +320,7 @@
     const palpites = s.palpites || {}, palp = i => PAPEIS[palpites[i]] ? palpites[i] : null;
     ps.forEach((_, i) => { if (A[i] !== null && (K[i] === "arauto" || K[i] === "pistoleiro") && (!palp(i) || (K[i] === "arauto" && palp(i) === "chefe"))) A[i] = null; });
     const cmd = comando(ps, preso), alvoMafia = cmd >= 0 && K[cmd] === "chefe" ? A[cmd] : null;
-    const loboCheio = i => ps[i].role === "lobisomem" && luaCheia(noite);
+    const loboCheio = i => ps[i].role === "lobisomem" && luaCheia(noite, ps);
     todos("acompanhante").forEach(a => {
       const t = A[a];
       if (t === null || ps[t].role === "acompanhante" || loboCheio(t)) return;
@@ -329,7 +335,7 @@
     const ict = um("incriminador"), lb = um("lobisomem"), sk = um("serial"), vet = um("veterano"), ar = um("incendiario"), enc = um("encapuzado"), jlr = um("carcereiro"), cht = um("chantagista"), esp = um("espiao"), det = um("detetive"), inv = um("investigador");
     const vetOn = vet >= 0 && vet !== preso && vet !== duelante && ps[vet].alerts > 0 && s.alerta.has(vet) ? vet : -1;
     const forjado = t => ict >= 0 && K[ict] === "incriminador" && !blq(ict) && A[ict] === t;
-    const imune = i => ps[i].role === "chefe" || (ps[i].role === "lobisomem" && luaCheia(noite));
+    const imune = i => ps[i].role === "chefe" || (ps[i].role === "lobisomem" && luaCheia(noite, ps));
 
     const dAcompLobo = [];
     todos("acompanhante").forEach(a => {
@@ -373,7 +379,15 @@
     if (att >= 0) {
       avisaMedico(att);
       const gm = guardaDe(att);
-      if (gm !== undefined) intercepta(gm, att, "mafia", [ex]);
+      /* o Encapuzado no comando do ataque também não mata o Guarda-Costas */
+      const encAtaca = ex >= 0 && ps[ex].role === "encapuzado";
+      const gx = !encAtaca ? undefined : ps[att].role === "guarda" && !blq(att) ? att : gm;
+      if (gx !== undefined) {
+        dAtk.push(ex); causa.set(ex, "guarda"); guardaMatou.set(ex, gx); feito(ex, gx);
+        say(ex, "Um Guarda-Costas estava no seu caminho: você morreu.");
+        say(gx, "Você encontrou um Encapuzado e o matou.");
+      } else if (encAtaca && ps[att].role === "guarda") say(ex, "Seu alvo era um Guarda-Costas: você não conseguiu matá-lo.");
+      else if (gm !== undefined) intercepta(gm, att, "mafia", [ex]);
       else {
         if (curado(att) && !imune(att)) say(att, "Você foi atacado esta noite, mas foi curado!");
         if (!imune(att) && att !== vetOn && !curado(att)) dMafia = att;
@@ -390,6 +404,12 @@
     });
     if (esp >= 0 && acao(esp) !== null) { const t = A[esp]; say(esp, "Relatório sobre " + ps[t].name + ": " + relatorio(ps[t].role, forjado(t), ps[t].disfarce)); }
     if (inv >= 0 && K[inv] === "investigador" && acao(inv) !== null) { const t = A[inv]; say(inv, ps[t].name + " é " + nome(ps[t].role) + "."); }
+    /* faro do Lobisomem: acerta metade das vezes; no erro, mostra outro papel qualquer */
+    if (lb >= 0 && K[lb] === "faro" && acao(lb) !== null) {
+      const t = A[lb], certo = mostrado(ps[t]), sorte = s.sorte || Math.random;
+      const outros = IDS.filter(x => x !== certo && x !== "lobisomem");
+      say(lb, "Seu faro indica que " + ps[t].name + " é " + nome(sorte() < 0.5 ? certo : outros[Math.floor(sorte() * outros.length)]) + ".");
+    }
     todos("medium").forEach(m => { const t = acao(m); if (t !== null) { say(m, ps[t].name + " era " + nome(ps[t].role) + "."); aprendeu.push([m, t]); } });
     todos("arauto").forEach(a => { const t = acao(a); if (t !== null) say(a, "Apuração: " + ps[t].name + ((mostrado(ps[t]) === palp(a)) !== forjado(t) ? " corresponde" : " não corresponde") + " ao papel " + nome(palp(a)) + "."); });
     const jz = um("juiz"); let imunidade = -1;
@@ -426,11 +446,11 @@
 
     /* quem foi até a casa x (entre as habilidades listadas) */
     const visitas = (x, ks, soLivres) => ps.map((_, i) => i).filter(i => i !== x && (A[i] === x || (R3[i] && R3[i].includes(x))) && ks.includes(K[i]) && (!soLivres || !blq(i)));
-    const BASE = ["guarda", "medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "serial", "encapuzado", "xerifec", "juiz", "coronador", "pistoleiro", "amaldicoado", "arauto"];
+    const BASE = ["guarda", "medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "serial", "encapuzado", "xerifec", "juiz", "coronador", "pistoleiro", "amaldicoado", "arauto", "faro"];
     const comMafia = (v, x, fora) => { if (att === x && ex >= 0 && ex !== x && ex !== fora && !v.includes(ex)) v.push(ex); return v; };
 
     let dLobo = [];
-    const lbT = lb >= 0 && luaCheia(noite) ? acao(lb) : null;
+    const lbT = lb >= 0 && luaCheia(noite, ps) ? acao(lb) : null;
     if (lbT !== null) {
       const v = comMafia(visitas(lbT, BASE).filter(i => i !== lb), lbT, lb);
       dLobo = lbT === lb ? v : [lbT, ...v];
@@ -443,23 +463,23 @@
       queima.forEach(q => { const gf = guardaDe(q); if (gf !== undefined && !dG.includes(gf)) { dG.push(gf); causa.set(gf, "fogo"); feito(gf, ar); say(gf, "O fogo atingiu o seu alvo: você morreu protegendo-o."); } });
       dFogo = queima.filter(q => !imune(q) && q !== vetOn && !curado(q));
       s.gasolina.clear(); say(ar, "Você acendeu o fósforo: as casas molhadas pegaram fogo.");
-    } else if (arT !== null) { s.gasolina.add(arT); say(ar, "Você jogou gasolina na casa de " + ps[arT].name + "."); }
+    } else if (arT !== null) { s.gasolina.add(arT); say(ar, "Você jogou gasolina na casa de " + ps[arT].name + "."); say(arT, "Sua casa foi banhada em gasolina por um Incendiário."); }
 
     let dEmb = [];
-    const cacador = enc >= 0 ? todos("guarda").find(g => acao(g) === enc) : undefined;
+    const cacador = enc >= 0 && !dAtk.includes(enc) ? todos("guarda").find(g => acao(g) === enc) : undefined;
     if (cacador !== undefined) {
       dEmb = [enc]; causa.set(enc, "guarda"); guardaMatou.set(enc, cacador); feito(enc, cacador);
       say(enc, "Um Guarda-Costas veio até você: você morreu.");
       say(cacador, "Seu alvo era um Encapuzado: você o matou.");
     }
     if (cacador === undefined && enc >= 0 && K[enc] === "encapuzado" && acao(enc) !== null) {
-      const et = A[enc];
+      const et = A[enc], emCasa = ps[et].role === "guarda" && !blq(et); /* foi à casa do próprio Guarda-Costas */
       /* na casa de um preso, o Guarda-Costas que tentou visitar também encontra o Encapuzado */
-      const ge = guardaDe(et) !== undefined ? guardaDe(et) : et === preso ? tentou.find(i => K[i] === "guarda" && !blq(i)) : undefined;
+      const ge = emCasa ? et : guardaDe(et) !== undefined ? guardaDe(et) : et === preso ? tentou.find(i => K[i] === "guarda" && !blq(i)) : undefined;
       if (ge !== undefined) {
         dEmb = [enc]; causa.set(enc, "guarda"); guardaMatou.set(enc, ge); feito(enc, ge);
-        say(enc, "O seu alvo estava protegido por um Guarda-Costas: você morreu na emboscada.");
-        say(ge, "Um Encapuzado esperava na casa do seu alvo. Você o matou.");
+        say(enc, emCasa ? "Você foi à casa de um Guarda-Costas: você morreu." : "O seu alvo estava protegido por um Guarda-Costas: você morreu na emboscada.");
+        say(ge, emCasa ? "Um Encapuzado foi até a sua casa. Você o matou." : "Um Encapuzado esperava na casa do seu alvo. Você o matou.");
       } else {
       const v = visitas(et, BASE.concat("incendiario", "lobisomem", "arauto"), true).filter(i => i !== enc);
       if (att === et && ex >= 0 && ex !== et && ex !== enc && !blq(ex) && !v.includes(ex)) v.push(ex);
@@ -468,10 +488,10 @@
         tentou.forEach(i => { if (i !== enc && !blq(i) && kinds.includes(K[i]) && !v.includes(i)) v.push(i); });
         if (cmd >= 0 && K[cmd] === "chefe" && s.escolhas[cmd] === preso && tentou.includes(cmd) && ex !== enc && ex !== preso && !blq(ex) && !v.includes(ex)) v.push(ex);
       }
-      const grande = v.find(x => ps[x].role === "serial" || (ps[x].role === "lobisomem" && luaCheia(noite)));
-      dEmb = v.filter(x => !imune(x) && x !== vetOn && !curado(x));
+      const grande = v.find(x => ps[x].role === "serial" || (ps[x].role === "lobisomem" && luaCheia(noite, ps)));
+      dEmb = v.filter(x => ps[x].role !== "guarda" && !imune(x) && x !== vetOn && !curado(x));
       dEmb.forEach(x => { causa.set(x, "emb"); feito(x, enc); });
-      v.filter(x => ps[x].role === "serial" || (ps[x].role === "lobisomem" && luaCheia(noite))).forEach(x => feito(enc, x));
+      v.filter(x => ps[x].role === "serial" || (ps[x].role === "lobisomem" && luaCheia(noite, ps))).forEach(x => feito(enc, x));
       if (grande !== undefined) { dEmb.push(enc); causa.set(enc, ps[grande].role === "serial" ? "serial" : "lobo"); say(enc, "Alguém muito perigoso visitou o seu alvo: você morreu na emboscada."); }
       else say(enc, dEmb.length ? "Sua emboscada na casa de " + ps[et].name + " matou: " + dEmb.map(x => ps[x].name).join(", ") + "." : "Ninguém visitou " + ps[et].name + " durante a noite.");
       }
@@ -542,6 +562,7 @@
     const mortos = [...new Set([...base, ...dMald])];
     mortos.forEach(i => aviso.unshift("☠️ " + ps[i].name + " morreu durante a noite."));
     if (!mortos.length) aviso.unshift("🌅 Ninguém morreu esta noite.");
+    if (ps.uivadas && ps.uivadas.includes(noite)) aviso.unshift("🐺 " + UIVO);
     /* autores das mortes (para o Coronador e o Detetive): todos os atacantes */
     [[dMafia, ex], [dSerial, sk], [dPist, pi], [dPistSelf, pi], [dExec, jlr]].forEach(([v, au]) => feito(v, au));
     [[dAcomp, sk], [dAcompLobo, lb], [dFuga, lb], [dLobo, lb], [dFogo, ar], [dVet, vetOn]].forEach(([vs, au]) => vs.forEach(v => feito(v, au)));
@@ -558,7 +579,7 @@
     });
     if (det >= 0 && acao(det) !== null) { const t = A[det]; say(det, ps[t].name + ": " + suspeita(ps, t, autores, forjado(t), noite) + "."); }
     const matou = dPist >= 0 ? [[pi, dPist]] : [];
-    return { espiados: esp >= 0 && acao(esp) !== null ? [[esp, A[esp]]] : [], mortos, causa, msgs, aviso, calados, aprendeu, usouAlerta, semExec, culpa, autores, matou, trocas, recebeu, astros, imunidade, juizImune: imunidade >= 0 ? jz : -1 };
+    return { farejados: lb >= 0 && K[lb] === "faro" && acao(lb) !== null ? [[lb, A[lb]]] : [], espiados: esp >= 0 && acao(esp) !== null ? [[esp, A[esp]]] : [], mortos, causa, msgs, aviso, calados, aprendeu, usouAlerta, semExec, culpa, autores, matou, trocas, recebeu, astros, imunidade, juizImune: imunidade >= 0 ? jz : -1 };
   }
 
   /* ---------- Vitória ---------- */
@@ -617,11 +638,12 @@
     if (!p || !q || p.role !== "vidente" || !p.alive || !q.alive || i === t || !p.astros || p.leu) return null;
     return q.name + (p.astros.includes(mostrado(q)) ? " está entre os papéis que os astros mostraram." : " não está entre os papéis que os astros mostraram.");
   }
-  const CAMPOS = ["role", "desafio", "duelados", "semDuelo", "tirouHoje", "alerts", "usouBala", "balas", "culpa", "mChefe", "mInst", "usedJudge", "usedLock", "usedRec", "noExec", "mortes", "usouTiroteio", "astros", "leu", "dissHoje", "espiados", "eliminados", "elimHoje", "disfarce"];
+  const CAMPOS = ["role", "desafio", "duelados", "semDuelo", "tirouHoje", "alerts", "usouBala", "balas", "culpa", "mChefe", "mInst", "usedJudge", "usedLock", "usedRec", "noExec", "mortes", "usouTiroteio", "astros", "leu", "dissHoje", "espiados", "eliminados", "elimHoje", "disfarce", "usouUivo", "farejados"];
   function trocar(a, b) { CAMPOS.forEach(c => { const x = a[c]; a[c] = b[c]; b[c] = x; }); [a, b].forEach(p => { p.diss = []; p.autoresSec = []; }); }
   /* aplica nos jogadores reais os efeitos novos de uma noite */
   function aplicarNoite(ps, res) {
     (res.espiados || []).forEach(([i, t]) => { ps[i].espiados = (ps[i].espiados || []).concat(t); });
+    (res.farejados || []).forEach(([i, t]) => { ps[i].farejados = (ps[i].farejados || []).concat(t); });
     res.autores.forEach((a, i) => { ps[i].autor = a; });
     res.matou.forEach(([p]) => { ps[p].mortes = (ps[p].mortes || 0) + 1; });
     res.recebeu.forEach(i => { ps[i].maldicoes = (ps[i].maldicoes || 0) + 1; });
@@ -631,6 +653,6 @@
   const avisoPaz = n => n >= 2 && n < NOITES_EM_PAZ ? "🕊️ Já são " + n + " noites seguidas sem mortes. Com " + NOITES_EM_PAZ + ", a Cidade vence." : null;
 
   const api = { FACCOES, PAPEIS, IDS, VAGAS, COMPOSICOES, nome, faccao, categoria, limite, ehMafia, elegiveis, composicoes, problema, opcoes, sortear,
-    disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesAtaque, atacar, dueloBot, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, chefeAtual, luaCheia, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
+    disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesAtaque, atacar, dueloBot, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, chefeAtual, luaCheia, podeUivar, uivar, UIVO, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.REGRAS = api;
 })(this);
