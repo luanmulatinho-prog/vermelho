@@ -33,7 +33,7 @@ server.on("upgrade", (req, socket) => {
   socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + acc + "\r\n\r\n");
   const c = { socket, buf: Buffer.alloc(0), id: crypto.randomBytes(4).toString("hex"), room: null, name: "" };
   clients.add(c);
-  socket.on("data", d => { c.buf = Buffer.concat([c.buf, d]); parse(c); });
+  socket.on("data", d => { c.ok = true; c.buf = Buffer.concat([c.buf, d]); parse(c); });
   socket.on("close", () => drop(c));
   socket.on("error", () => drop(c));
 });
@@ -50,10 +50,15 @@ function parse(c) {
     c.buf = b.subarray(off + 4 + len);
     if (op === 8) { c.socket.end(); return; }
     if (op === 9) c.socket.write(frame(10, p));
-    else if (op === 1) { try { onMsg(c, JSON.parse(p.toString())); } catch (e) { /* mensagem inválida */ } }
+    else if (op === 1) { try { onMsg(c.jogador || c, JSON.parse(p.toString()), c); } catch (e) { /* mensagem inválida */ } }
   }
 }
-setInterval(() => clients.forEach(c => { if (!c.socket.destroyed) c.socket.write(frame(9, Buffer.alloc(0))); }), 25000);
+/* quem não responde ao sinal anterior é dado como caído */
+setInterval(() => clients.forEach(c => {
+  if (c.socket.destroyed) return;
+  if (c.ok === false) return void c.socket.destroy();
+  c.ok = false; c.socket.write(frame(9, Buffer.alloc(0)));
+}), +process.env.PING_MS || 15000);
 
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -120,7 +125,7 @@ function godView(r) {
 const pushG = r => { r.g.ps.forEach(p => { if (p.room === r) send(p, view(r.g, p)); }); godView(r); };
 const sendInfo = (c, ic, title, text) => send(c, { type: "info", ic, title, text });
 const announce = (r, ic, title, sub, ms) => r.g.ps.forEach(p => { if (p.room === r) send(p, { type: "ann", ic, title, sub, ms }); });
-function setTimer(r, ms) { const g = r.g; clearTimeout(g.timer); g.until = Date.now() + ms; g.timer = setTimeout(() => advance(r), ms); }
+function setTimer(r, ms) { const g = r.g; clearTimeout(g.timer); if (g.paused) { g.paused.left = ms; return; } g.until = Date.now() + ms; g.timer = setTimeout(() => advance(r), ms); }
 /* anoitecer: animação de 5s antes da noite de 60s */
 function startDusk(r) {
   const g = r.g; g.night++; g.phase = "dusk"; g.acts = {}; g.votes = {}; g.noms = {}; g.def = null; g.lock = false; g.silent = new Set(); g.pub = [];
@@ -182,14 +187,14 @@ function afterVerdict(r) {
   if (g.ps[g.def].role === "coringa") return void finish(r, "Coringa");
   if (!checkWin(r)) startDusk(r);
 }
-function checkDn(r) { const g = r.g; if (g.phase === "day" && live(g).every(p => g.dn.has(idx(g, p)))) startDusk(r); else pushG(r); }
-function checkReady(r) { const g = r.g; if (g.phase === "setup" && live(g).every(p => g.ready.has(idx(g, p)))) startDusk(r); else pushG(r); }
+function checkDn(r) { const g = r.g; if (g.phase === "day" && live(g).every(p => p.off || g.dn.has(idx(g, p)))) startDusk(r); else pushG(r); }
+function checkReady(r) { const g = r.g; if (g.phase === "setup" && live(g).every(p => p.off || g.ready.has(idx(g, p)))) startDusk(r); else pushG(r); }
 function endSetup(r) {
   const g = r.g, free = shuf(Array.from({ length: LOTS }, (_, i) => i).filter(i => !g.ps.some(p => p.slot === i)));
   g.ps.forEach(p => { if (p.slot == null) p.slot = free.pop(); });
   startDusk(r);
 }
-function finish(r, w) { const g = r.g; g.win = w; g.phase = "end"; clearTimeout(g.timer); pushG(r); return true; }
+function finish(r, w) { const g = r.g; g.win = w; g.phase = "end"; g.paused = null; clearTimeout(g.timer); pushG(r); sendQueda(r); return true; }
 function checkWin(r) { const w = R.vencedor(r.g.ps, r.g.paz); return w ? finish(r, w) : false; }
 function resolveNight(r) {
   const g = r.g, ps = g.ps, escolhas = {}, alerta = new Set(), executar = new Set();
@@ -263,7 +268,8 @@ const deusDe = r => r.players.find(p => p.id === r.cfg.deus) || r.host;
 const problema = r => r.cfg.modo === "deus" ? (r.players.length > 17 ? "Máximo de 16 jogadores além de Deus." : null) : R.problema(r.players.length, r.cfg);
 /* no Clássico o sorteio é secreto; no Customizável o anfitrião decide se os outros veem */
 function pub(r, c) {
-  const o = { type: "room", you: c.id, code: r.code, host: r.host.id, started: r.started, modo: r.cfg.modo, min: minPlayers(r), players: r.players.map(p => ({ id: p.id, name: p.name })) };
+  c.token = c.token || crypto.randomBytes(12).toString("hex");
+  const o = { type: "room", token: c.token, you: c.id, code: r.code, host: r.host.id, started: r.started, modo: r.cfg.modo, min: minPlayers(r), players: r.players.map(p => ({ id: p.id, name: p.name })) };
   if (r.cfg.modo === "deus") o.deus = deusDe(r).id;
   const host = c === r.host, n = r.players.length;
   if (r.cfg.modo === "custom" && (host || r.cfg.visivel))
@@ -316,7 +322,7 @@ function leave(c) {
   if (g && r.started && !g.win && g.ps.includes(c) && c.alive) { c.alive = false; g.pub.push("🚪 " + c.name + " saiu da partida."); }
   r.players = r.players.filter(p => p !== c); c.room = null;
   if (!r.players.length) { if (g) clearTimeout(g.timer); stopWish(r); rooms.delete(r.code); return; }
-  if (r.host === c) r.host = r.players[0];
+  if (r.host === c) r.host = r.players.find(p => !p.off) || r.players[0];
   if (c === r.deus) r.deus = null;
   if (r.fluxo) return cancelStart(r, "Alguém saiu durante a escolha dos papéis.");
   bcast(r);
@@ -329,14 +335,73 @@ function leave(c) {
   if (g && r.started && !g.win) {
     if (g.phase === "setup") return checkReady(r);
     if (checkWin(r)) return;
+    if (g.paused && !ausentes(g).length) resume(r);
+    sendQueda(r); vigiaVazio(r);
     if (TRIAL.includes(g.phase) && !g.ps[g.def].alive) return resumeDay(r);
     pushG(r);
   }
 }
-function drop(c) { clients.delete(c); leave(c); }
+/* ---------- quedas e retorno ---------- */
+const ausentes = g => g.win ? [] : g.ps.filter(p => p.off && p.alive);
+function sendQueda(r) {
+  const g = r.g; if (!g) return;
+  const nomes = ausentes(g).map(p => p.name); if (!nomes.length) g.perguntar = false;
+  r.players.forEach(p => send(p, { type: "queda", nomes, paused: !!g.paused, host: r.host === p, perguntar: r.host === p && !!g.perguntar }));
+}
+function vigiaVazio(r) {
+  clearTimeout(r.vazio);
+  if (r.players.every(p => p.off)) { r.vazio = setTimeout(() => { if (r.g) clearTimeout(r.g.timer); rooms.delete(r.code); }, 600000); if (r.vazio.unref) r.vazio.unref(); }
+}
+function pause(r) { const g = r.g; if (g.paused) return; g.paused = { left: Math.max(0, g.until - Date.now()), at: Date.now() }; clearTimeout(g.timer); }
+function resume(r) {
+  const g = r.g; if (!g.paused) return;
+  const { left, at } = g.paused; g.paused = null;
+  if (g.duelo && g.duelo.ate) g.duelo.ate += Date.now() - at;
+  setTimer(r, left); pushG(r);
+}
+/* sem os ausentes, a votação, o "cai a noite" ou o preparo podem já estar completos */
+function recheck(r) {
+  const g = r.g; if (g.win || g.paused) return;
+  if (g.phase === "setup") checkReady(r);
+  else if (g.phase === "day") checkDn(r);
+  else if (g.phase === "voting" && voters(g).every(p => p.off || g.votes[idx(g, p)])) verdict(r);
+}
+function drop(conn) {
+  clients.delete(conn);
+  const p = conn.jogador || conn, r = p.room;
+  if (p.socket !== conn.socket) return; /* conexão antiga de quem já voltou */
+  if (!r || !r.started || !r.g || r.g.win) return leave(p);
+  const g = r.g; if (p.off) return;
+  p.off = true;
+  if (r.host === p) r.host = r.players.find(x => !x.off) || p;
+  if (g.ps.includes(p) && p.alive) { g.pub.push("📴 " + p.name + " caiu."); g.perguntar = !g.paused; }
+  if (r.players.every(x => x.off)) pause(r);
+  pushG(r); sendQueda(r); vigiaVazio(r);
+}
+function volta(conn, m) {
+  const r = rooms.get(String(m.code || "")), p = r && m.token && r.players.find(x => x.token === m.token);
+  if (!p) return void send(conn, { type: "rejoin_fail" });
+  if (p.socket !== conn.socket) { const velho = p.socket; p.socket = conn.socket; conn.jogador = p; velho.destroy(); }
+  const estava = p.off; p.off = false; clearTimeout(r.vazio);
+  if (r.host.off) r.host = p;
+  bcast(r);
+  const g = r.g; if (!g) return;
+  if (estava && g.ps.includes(p) && p.alive) g.pub.push("📶 " + p.name + " voltou.");
+  if (g.paused && !ausentes(g).length) resume(r);
+  if (r.deus === p) godView(r); else send(p, view(g, p));
+  pushG(r); sendQueda(r);
+}
 
-function onMsg(c, m) {
+function onMsg(c, m, conn) {
+  if (m.type === "rejoin") { if (!(conn || c).room && !(conn || c).jogador) volta(conn || c, m); return; }
   const r = c.room, isHost = r && r.host === c;
+  if (m.type === "queda") {
+    if (!isHost || !r.g || r.g.win) return;
+    r.g.perguntar = false;
+    if (m.pausar && ausentes(r.g).length) pause(r); else { resume(r); recheck(r); }
+    return sendQueda(r);
+  }
+  if (r && r.g && r.g.paused && !["leave", "again"].includes(m.type)) return;
   /* Deus só observa */
   if (r && r.deus === c && !["leave", "again", "godstar", "goddeal"].includes(m.type)) return;
   switch (m.type) {
@@ -410,7 +475,7 @@ function onMsg(c, m) {
     }
     case "again":
       if (!isHost || !r.started || !r.g || !r.g.win) return;
-      r.started = false; r.g = null; r.deus = null; r.players.forEach(p => { p.role = null; }); bcast(r); break;
+      r.started = false; r.g = null; r.deus = null; r.players = r.players.filter(p => !p.off); r.players.forEach(p => { p.role = null; }); bcast(r); break;
     case "act": {
       const g = r && r.g; if (!g || g.phase !== "night" || !c.alive) return;
       const i = idx(g, c), a = g.acts[i] || {}, k = keyOf(g, c);
@@ -451,7 +516,7 @@ function onMsg(c, m) {
     case "vote": {
       const g = r && r.g, i = g ? idx(g, c) : -1; if (!g || g.phase !== "voting" || !c.alive || i === g.def || g.votes[i] || !["g", "i", "a"].includes(m.v)) return;
       g.votes[i] = m.v;
-      if (voters(g).every(p => g.votes[idx(g, p)])) verdict(r); else pushG(r);
+      if (voters(g).every(p => p.off || g.votes[idx(g, p)])) verdict(r); else pushG(r);
       break;
     }
     case "judge": {

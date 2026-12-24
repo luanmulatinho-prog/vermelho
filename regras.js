@@ -183,6 +183,7 @@
     if (!u) return null;
     const out = { duelante: u.fim ? -1 : u.d, mortes: [], msgs: [], revela: [] };
     if (u.fim) { if (u.morreu !== undefined) out.mortes.push({ vitima: u.morreu, autor: -1 }); return out; }
+    if (!ps[u.p].alive || !ps[u.d].alive) return out; /* um duelista já saiu: não há duelo */
     const { p, d } = u, say = (i, t) => out.msgs.push([i, t]);
     const hp = u.atq[p] === ps[d].role, hd = u.atq[d] === p;
     if (hp !== hd) {

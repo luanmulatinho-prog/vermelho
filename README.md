@@ -101,3 +101,7 @@ De 6 a 16 jogadores. Todos os papéis têm a mesma chance, respeitando o limite 
 ## Duelo simplificado e marcações
 
 Sem fase de defesa: 60s para acertar. Só um acerta, o outro morre; empate não mata e bloqueia o próximo desafio. Papéis revelados ganham um selo na casa. O Mafioso também inicia tiroteio. O mapa de dia é diferente do mapa da noite.
+
+## Quedas
+
+Quem cai no meio da partida mantém a vaga e volta automaticamente (ou pelo botão "Voltar à partida" ao reabrir o jogo no mesmo celular). O anfitrião escolhe pausar ou continuar. O botão Sair continua eliminando.

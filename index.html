@@ -363,9 +363,36 @@ function netConn(then){
   if(NET&&NET.readyState===0){NET.onopen=then;return}
   const w=NET=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
   w.onopen=then;w.onerror=netErr;w.onmessage=e=>netOn(JSON.parse(e.data));
-  w.onclose=()=>{if(NET!==w)return;NET=null;if(RM){RM=null;onlineOff();open('<h2>Conexão perdida</h2><p class="note">Você saiu da sala. Entre de novo com o código.</p><button class="btn primary" id="x">OK</button>');$("x").onclick=close}}
+  w.onclose=()=>{if(NET!==w)return;NET=null;const s=salvo();if(s&&(VOLTA||(RM&&RM.started))){VOLTA=s;aviso("📴 Conexão perdida. Reconectando…",[["Desistir",desistir]],true);setTimeout(()=>{if(VOLTA)reentrar()},2000);return}if(RM){RM=null;onlineOff();open('<h2>Conexão perdida</h2><p class="note">Você saiu da sala. Entre de novo com o código.</p><button class="btn primary" id="x">OK</button>');$("x").onclick=close}}
 }
+/* ----- voltar à partida ----- */
+let VOLTA=null;
+const CHAVE="vcl-sala";
+const salvo=()=>{try{return JSON.parse(sessionStorage.getItem(CHAVE)||localStorage.getItem(CHAVE))}catch(e){return null}};
+function guardar(v){try{sessionStorage.setItem(CHAVE,v);localStorage.setItem(CHAVE,v)}catch(e){}}
+function esquecer(){VOLTA=null;try{sessionStorage.removeItem(CHAVE);localStorage.removeItem(CHAVE)}catch(e){}}
+function aviso(texto,botoes=[],tela){
+  let el=$("queda");if(el)el.remove();if(texto==null)return;
+  el=document.createElement("div");el.id="queda";
+  el.style.cssText="position:fixed;z-index:1001;left:0;right:0;text-align:center;color:#f3e6c4;padding:16px;"+(tela?"top:0;bottom:0;background:rgba(10,6,10,.92);display:flex;flex-direction:column;justify-content:center;align-items:center":"top:30%;background:rgba(20,10,14,.97);border:1.5px solid #a8323e");
+  el.innerHTML=`<p style="font-size:1.1rem">${texto}</p>${botoes.map((b,i)=>`<button class="btn dark" data-i="${i}">${b[0]}</button>`).join("")}`;
+  document.body.append(el);
+  el.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>botoes[+b.dataset.i][1]());
+}
+const reentrar=()=>{const s=VOLTA||salvo();if(s)netConn(()=>netSend({type:"rejoin",code:s.code,token:s.token}))};
+function desistir(){esquecer();aviso(null);RM=null;if(NET){const w=NET;NET=null;w.close()}godOff();onlineOff();close()}
+function quedaUI(m){
+  const quem=esc(m.nomes.join(", "));
+  const seguir=()=>netSend({type:"queda",pausar:false});
+  if(m.paused)return aviso(`⏸️ Partida pausada. Aguardando ${quem}…`,m.host?[["Continuar sem esperar",seguir]]:[],true);
+  if(m.perguntar)return aviso(`📴 ${quem} caiu.`,[["Pausar e aguardar",()=>netSend({type:"queda",pausar:true})],["Continuar",seguir]]);
+  aviso(null);
+}
+window.addEventListener("online",()=>{if(NET&&RM&&RM.started){const w=NET;w.onclose();w.onmessage=null;w.close()}});
 function netOn(m){
+  if(m.type==="queda"){quedaUI(m);return}
+  if(m.type==="rejoin_fail"){desistir();open('<h2>Aviso</h2><p class="note">Não foi possível voltar: a partida já acabou ou a sala não existe mais.</p><button class="btn primary" id="x">OK</button>');$("x").onclick=close;return}
+  if(m.type==="room"){guardar(JSON.stringify({code:m.code,token:m.token}));if(VOLTA){VOLTA=null;aviso(null);close()}}
   if(m.type==="err"){const e=$("jm");if(e)e.textContent=m.msg;else{open(`<h2>Aviso</h2><p class="note">${esc(m.msg)}</p><button class="btn primary" id="x">OK</button>`);$("x").onclick=()=>RM&&!RM.started?lobbyView():close()}return}
   if(m.type==="god"){close();wishOff();godView(m);return}
   if(m.type==="godsetup"){close();wishOff();godSetup(m);return}
@@ -380,7 +407,7 @@ function netOn(m){
   if(m.type==="chat"){onChat(m);return}
   if(m.type==="room"){RM=m;if(m.started)return;onlineOff();lobbyView()}
 }
-const leaveRoom=()=>{godOff();netSend({type:"leave"});RM=null;onlineOff();close()};
+const leaveRoom=()=>{esquecer();aviso(null);godOff();netSend({type:"leave"});RM=null;onlineOff();close()};
 function createRoom(){
   if(!player)return needName();
   open('<h2>Criando sala…</h2><p class="note">Conectando ao servidor (pode levar até 1 minuto na primeira vez).</p><p class="msg" id="jm"></p><button class="back" id="x">Cancelar</button>');
@@ -1620,6 +1647,7 @@ $("grade").style.backgroundImage=`url(${GRADE})`;$("tevimg").src=EVT;$("tev").on
 $("tspd").onclick=()=>{const L=[1,2,4,8];setSpeed(L[(L.indexOf(speed)+1)%L.length]);$("tspd").textContent="⏩ x"+speed};
 $("tq").onclick=()=>askLeave(null);$("tnb").onclick=openNotes;
 $("testBtn").onclick=()=>game?(game.cur||revealView)():testLobby();
+if(salvo())aviso("Você estava em uma sala.",[["Voltar à partida",()=>{VOLTA=salvo();aviso("Reconectando…",[["Desistir",desistir]],true);reentrar()}],["Descartar",()=>{esquecer();aviso(null)}]],true);
 $("nameBtn").onclick=pickName;$("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;
 </script>
 </body>
