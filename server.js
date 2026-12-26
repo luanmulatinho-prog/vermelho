@@ -103,7 +103,7 @@ function view(g, p) {
     canReveal: up && dy && mine === "prefeito" && !p.revealed,
     canRecall: up && dy && mine === "prefeito" && p.revealed && !p.usedRec,
     canLock: up && mine === "prefeito" && p.revealed && !p.usedLock && !inJail && lockWindow(g),
-    jail: jailer ? g.jail : null, jailNow: night && (jailer || (isMafia(mine) && g.ps[g.jailNow] && isMafia(g.ps[g.jailNow].role))) ? g.jailNow : null, noExec: !!p.noExec, psico: p.psico === g.night, usedLock: p.usedLock, usedRec: p.usedRec, usedJudge: p.usedJudge, jailFail: jailer ? g.jailFail : null,
+    jail: jailer ? g.jail : null, jailNow: night && (jailer || (isMafia(mine) && g.ps[g.jailNow] && isMafia(g.ps[g.jailNow].role))) ? g.jailNow : null, noExec: !!p.noExec, elixir: p.elixir || 0, psico: p.psico === g.night, usedLock: p.usedLock, usedRec: p.usedRec, usedJudge: p.usedJudge, jailFail: jailer ? g.jailFail : null,
     canExec: up && night && jailer && g.jailNow != null && !p.noExec, exec: !!a.exec,
     canShoot: up && g.phase === "day" && R.podeAtirar(p), balas: mine === "xerife" ? p.balas : null,
     desafiaveis: g.phase === "day" ? R.desafiaveis(g.ps, idx(g, p), g.night + 1) : [], desafio: mine === "pistoleiro" ? p.desafio ?? null : null,
@@ -254,7 +254,7 @@ function startGame(r) {
   r.g = { log: [], relatorio: [], ps: jogam, phase: "setup", night: 0, acts: {}, votes: {}, noms: {}, pub: [], win: null, until: 0, timer: null,
     def: null, tried: new Set(), trials: 0, dn: new Set(), ready: new Set(), vres: "", cond: false, forced: null, dayLeft: 0,
     lock: false, silent: new Set(), paz: 0, jail: null, jailNow: null, jailFail: null, wet: new Set(), imune: null, inicio: jogam.map(p => p.role) };
-  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, notes: "", psico: 0, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, marca: null, vistos: new Map(), known: new Set(), usouBala: false, balas: p.role === "xerife" ? R.BALAS_XERIFE : 0, desafio: null, duelados: [], semDuelo: 0, tirouHoje: false, culpa: false, mChefe: false, mInst: false, usouUivo: false, farejados: [],
+  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, notes: "", psico: 0, elixir: 0, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, marca: null, vistos: new Map(), known: new Set(), usouBala: false, balas: p.role === "xerife" ? R.BALAS_XERIFE : 0, desafio: null, duelados: [], semDuelo: 0, tirouHoje: false, culpa: false, mChefe: false, mInst: false, usouUivo: false, farejados: [],
     disfarce: null, espiados: [], eliminados: [], elimHoje: false, maldicoes: 0, mortes: 0, usouTiroteio: false, juizRev: false, autor: null, dissHoje: false, diss: [], autoresSec: [], astros: null, leu: false }));
   setTimer(r, SETUP); pushG(r);
 }
@@ -535,6 +535,10 @@ function onMsg(c, m, conn) {
       const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "medium" || c.psico === g.night) return;
       const q = g.ps[m.target]; if (!q || q.alive) return;
       c.psico = g.night; send(c, { type: "psico", nome: q.name, t: q.notes || "" }); send(c, view(g, c)); break;
+    }
+    case "elixir": {
+      const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "medico" || c.elixir) return;
+      c.elixir = g.night + 1; c.priv.push("Dia " + g.night + ": você tomou o Elixir da Vida."); send(c, view(g, c)); break;
     }
     case "jail": {
       const g = r && r.g; if (!g || g.phase !== "day" || !c.alive || c.role !== "carcereiro" || c.noExec) return;

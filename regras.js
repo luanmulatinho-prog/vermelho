@@ -502,7 +502,7 @@
       if (preso >= 0) {
         say(jlr, "Você prendeu " + ps[preso].name + " esta noite.");
         if (!blq(jlr) && !ps[jlr].noExec && s.executar.has(jlr)) {
-          if (ps[preso].role === "chefe") {
+          if (ps[preso].role === "chefe" || ps[preso].elixir === noite) {
             say(jlr, "Você tentou executar " + ps[preso].name + ", mas ele sobreviveu.");
             say(preso, "O Carcereiro tentou executá-lo, mas você sobreviveu.");
           } else {
@@ -544,7 +544,22 @@
     if (duelo) { duelo.msgs.forEach(([i, t]) => say(i, t)); duelo.mortes.forEach(m => { dDuelo.push(m.vitima); marca(m.vitima, "duelo"); feito(m.vitima, m.autor); }); }
     const dFuga = s.fuga != null && jlr >= 0 && lb >= 0 ? [jlr] : [];
     dAcompLobo.concat(dFuga).forEach(x => marca(x, "lobo"));
-    const base = [...new Set([dMafia, dSerial, dPist, dPistSelf, ...dAcomp, ...dAcompLobo, ...dFuga, ...dLobo, ...dFogo, ...dVet, ...dDuelo, ...dEmb, ...dG, ...dAtk, ...dCulpa, dExec].filter(i => i >= 0))];
+    /* Elixir da Vida: imortal nesta noite; o Médico e quem atacou são avisados */
+    const imortal = i => i >= 0 && ps[i].elixir === noite;
+    ps.forEach((p, x) => {
+      if (!p.alive || !imortal(x)) return;
+      const de = [];
+      [[dMafia, ex], [dSerial, sk], [dPist, pi]].forEach(([v, au]) => { if (v === x) de.push(au); });
+      [[dAcomp, sk], [dAcompLobo, lb], [dFuga, lb], [dLobo, lb], [dFogo, ar], [dVet, vetOn], [dEmb, enc]].forEach(([vs, au]) => { if (vs.includes(x)) de.push(au); });
+      if (preso === x && jlr >= 0 && s.executar.has(jlr) && !blq(jlr) && !ps[jlr].noExec) de.push(jlr);
+      if (duelo) duelo.mortes.forEach(m => { if (m.vitima === x) de.push(m.autor); });
+      if (!de.length) return;
+      say(x, "Você foi atacado esta noite, mas o Elixir da Vida o manteve vivo!");
+      [...new Set(de)].filter(a => a >= 0 && a !== x).forEach(a => say(a, "O seu alvo sobreviveu ao ataque: " + ps[x].name + " está imortal esta noite."));
+    });
+    if (imortal(dPist)) dPist = -1;
+
+    const base = [...new Set([dMafia, dSerial, dPist, dPistSelf, ...dAcomp, ...dAcompLobo, ...dFuga, ...dLobo, ...dFogo, ...dVet, ...dDuelo, ...dEmb, ...dG, ...dAtk, ...dCulpa, dExec].filter(i => i >= 0 && !imortal(i)))];
     /* Amaldiçoado: troca de papel com um alvo leal à Cidade; Neutro ou Máfia morre junto */
     const am = um("amaldicoado"), amT = am >= 0 && K[am] === "amaldicoado" ? acao(am) : null, trocas = [], recebeu = [], dMald = [];
     if (amT !== null && !base.includes(am) && !base.includes(amT)) {
@@ -637,7 +652,7 @@
     if (!p || !q || p.role !== "vidente" || !p.alive || !q.alive || i === t || !p.astros || p.leu) return null;
     return q.name + (p.astros.includes(mostrado(q)) ? " está entre os papéis que os astros mostraram." : " não está entre os papéis que os astros mostraram.");
   }
-  const CAMPOS = ["role", "desafio", "duelados", "semDuelo", "tirouHoje", "alerts", "usouBala", "balas", "culpa", "mChefe", "mInst", "usedJudge", "usedLock", "usedRec", "noExec", "mortes", "usouTiroteio", "astros", "leu", "dissHoje", "espiados", "eliminados", "elimHoje", "disfarce", "usouUivo", "farejados"];
+  const CAMPOS = ["role", "desafio", "duelados", "semDuelo", "tirouHoje", "alerts", "usouBala", "balas", "culpa", "mChefe", "mInst", "usedJudge", "usedLock", "usedRec", "noExec", "elixir", "mortes", "usouTiroteio", "astros", "leu", "dissHoje", "espiados", "eliminados", "elimHoje", "disfarce", "usouUivo", "farejados"];
   function trocar(a, b) { CAMPOS.forEach(c => { const x = a[c]; a[c] = b[c]; b[c] = x; }); [a, b].forEach(p => { p.diss = []; p.autoresSec = []; }); }
   /* aplica nos jogadores reais os efeitos novos de uma noite */
   function aplicarNoite(ps, res) {
@@ -649,7 +664,8 @@
     Object.keys(res.astros).forEach(i => { ps[i].astros = [...new Set((ps[i].astros || []).concat(res.astros[i]))]; ps[i].leu = false; });
     res.trocas.forEach(([a, b]) => trocar(ps[a], ps[b]));
   }
-  const avisoPaz = n => n >= 1 && n <= NOITES_EM_PAZ ? ["🌅 Ninguém morreu esta noite " + n + "/" + NOITES_EM_PAZ, "Se ninguém morrer por " + NOITES_EM_PAZ + " noites seguidas, vitória da Cidade!"] : [];
+  const avisoPaz = n => n === 1 ? ["🌅 Ninguém morreu esta noite 1/" + NOITES_EM_PAZ, "Se ninguém morrer por " + NOITES_EM_PAZ + " noites seguidas, vitória da Cidade!"]
+  : n > 1 ? ["🌅 Ninguém morreu esta noite."].concat(n < NOITES_EM_PAZ ? "🕊️ Já são " + n + " noites seguidas sem mortes. Com " + NOITES_EM_PAZ + ", a Cidade vence." : []) : [];
 
   const api = { FACCOES, PAPEIS, IDS, VAGAS, COMPOSICOES, nome, faccao, categoria, limite, ehMafia, elegiveis, composicoes, problema, opcoes, sortear,
     disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesAtaque, atacar, dueloBot, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, chefeAtual, luaCheia, podeUivar, uivar, UIVO, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
