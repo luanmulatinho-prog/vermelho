@@ -1,12 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Lua"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.selo{position:absolute;width:8%;transform:translate(-50%,-72%);border-radius:50%;filter:drop-shadow(0 0 4px rgb(var(--mg))) drop-shadow(0 0 2px rgb(var(--mg)));pointer-events:none;z-index:3}.overlay.topo{align-items:flex-start;padding-top:env(safe-area-inset-top,0px)}
-.overlay.topo .nta{min-height:0;height:24vh;height:24dvh;resize:none}
-.tmap{top:46%}
-#tbar{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-end;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-#tbar .note,#tbar .vrow{flex-basis:100%;justify-content:center}
-#tbar #tch{max-width:140px;font-size:.9rem}
-#tbar #tgo{max-width:170px}
-.notebtn,button.btn.fixl{width:138px;max-width:138px;height:52px;min-height:0;aspect-ratio:auto;font-size:.8rem}
-</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Lua"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.selo{position:absolute;width:8%;transform:translate(-50%,-72%);border-radius:50%;filter:drop-shadow(0 0 4px rgb(var(--mg))) drop-shadow(0 0 2px rgb(var(--mg)));pointer-events:none;z-index:3}</style></head><body>
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
@@ -265,14 +257,6 @@ main{padding-bottom:0}
 @keyframes annin{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes annpulse{50%{transform:scale(1.04);box-shadow:0 0 0 5px rgba(0,0,0,.6),0 0 100px rgba(232,193,90,.9)}}
 @keyframes annring{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
-.overlay.topo{align-items:flex-start;padding-top:env(safe-area-inset-top,0px)}
-.overlay.topo .nta{min-height:0;height:24vh;height:24dvh;resize:none}
-.tmap{top:46%}
-#tbar{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-end;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-#tbar .note,#tbar .vrow{flex-basis:100%;justify-content:center}
-#tbar #tch{max-width:140px;font-size:.9rem}
-#tbar #tgo{max-width:170px}
-.notebtn,button.btn.fixl{width:138px;max-width:138px;height:52px;min-height:0;aspect-ratio:auto;font-size:.8rem}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 </head>
@@ -296,10 +280,7 @@ main{padding-bottom:0}
 <style>#tspd{top:calc(env(safe-area-inset-top,0px) + 118px)!important;left:13px!important;right:auto!important;bottom:auto!important}#tnote{padding-left:68px!important;padding-right:68px!important}.overlay.topo{align-items:flex-start;padding-top:env(safe-area-inset-top,0px)}
 .overlay.topo .nta{min-height:0;height:24vh;height:24dvh;resize:none}
 .tmap{top:46%}
-#tbar{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-end;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-#tbar .note,#tbar .vrow{flex-basis:100%;justify-content:center}
 #tbar #tch{max-width:140px;font-size:.9rem}
-#tbar #tgo{max-width:170px}
 .notebtn,button.btn.fixl{width:138px;max-width:138px;height:52px;min-height:0;aspect-ratio:auto;font-size:.8rem}
 </style>
 <div id="town"><div class="tbg" id="tbg"></div><div class="tmap" id="tmap"><div id="tlayer"></div><div id="tchars"></div><div id="tmarks"></div><div id="tnames"></div></div><div id="grade"></div><div class="tinfo" id="tinfo"></div><div class="hud" id="hud"></div><div class="ttimer" id="ttimer"></div><div id="tmayor"></div><div class="tnote" id="tnote"></div><div class="tbar" id="tbar"></div><button class="spd" id="tspd">⏩ x1</button><button class="evbtn" id="tev" aria-label="Acontecimentos do dia"><img id="tevimg" alt=""><i class="dot"></i></button><button class="trole" id="trole" aria-label="Meu papel"></button><button class="btn dark fixl" id="tq">Sair da Partida</button><button class="notebtn" id="tnb">Anotações</button></div>
@@ -500,7 +481,7 @@ function lobbyView(){
 /* ===== HABILIDADES DIURNAS: Disfarce e Eliminação ===== */
 const SELO={prefeito:"255,205,60",juiz:"120,190,255",xerife:"90,255,140",mafioso:"255,60,70",pistoleiro:"255,150,40"};
 function extraBtn(st){
-  $("textra")&&$("textra").remove();const tela=$("tbar");if(!tela||st!=="day"||game.night<2)return;
+  $("textra")&&$("textra").remove();const tela=$("tbar");if(!tela||st!=="day")return;
   const box=document.createElement("div");box.id="textra";box.style.cssText="position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center;z-index:40;pointer-events:none";
   const on=game.online,me=P()[0],papel=me.role.id;
   if(!me.alive)return;
@@ -621,7 +602,7 @@ function startDeusTeste(n){
     REGRAS.aplicarNoite(ps,r);
     r.usouAlerta.forEach(i=>ps[i].alerts--);r.culpa.forEach(i=>ps[i].culpa=false);r.semExec.forEach(i=>ps[i].noExec=true);
     ps.forEach((p,i)=>{p.leu=false;p.dissHoje=false;p.elimHoje=false;p.tirouHoje=false;if(!p.alive)return;
-      if(g.night>1&&p.role==="pistoleiro"){const o=REGRAS.desafiaveis(ps,i,g.night+1);if(o.length){const t=um(o);REGRAS.desafiar(ps,i,t,g.night+1);g.rel.push(nomes[i]+" desafiou "+ps[t].name+".")}}
+      if(p.role==="pistoleiro"){const o=REGRAS.desafiaveis(ps,i,g.night+1);if(o.length){const t=um(o);REGRAS.desafiar(ps,i,t,g.night+1);g.rel.push(nomes[i]+" desafiou "+ps[t].name+".")}}
       if(p.role==="chefe"&&!p.disfarce){const t=REGRAS.disfarcar(ps,i,um(REGRAS.disfarces()));if(t)g.rel.push(nomes[i]+": "+t)}
       if(p.role==="investigador"){const t=REGRAS.eliminar(ps,i);if(t)g.rel.push(nomes[i]+" descobriu: "+t)}});
     g.paz=r.mortos.length?0:g.paz+1;g.pub=REGRAS.avisoPaz(g.paz).concat(r.aviso);g.phase="day";fim();
@@ -631,7 +612,7 @@ function startDeusTeste(n){
     else{
       if(g.phase==="day"&&vivos().length>2&&Math.random()<.6){const i=um(vivos()),p=g.ps[i];p.alive=false;p.cause="enf";p.autor={papel:"enforcamento",idx:[]};g.log.push("[Praça] "+p.name+": eu sou inocente!");g.rel.push(p.name+" foi enforcado.");if(p.role==="coringa")g.win="Coringa";fim()}
       let uivo=null;const lobo=g.ps.find(p=>REGRAS.podeUivar(p));
-      if(!g.win&&g.phase==="day"&&g.night>1&&lobo&&Math.random()<.15){uivo=REGRAS.uivar(g.ps,lobo,g.night);g.log.push("[Uivo] "+lobo.name+" uivou.")}
+      if(!g.win&&g.phase==="day"&&lobo&&Math.random()<.15){uivo=REGRAS.uivar(g.ps,lobo,g.night);g.log.push("[Uivo] "+lobo.name+" uivou.")}
       if(!g.win){anoitecer();if(uivo)g.pub.push("🐺 "+uivo)}
     }
     view();
@@ -957,10 +938,10 @@ function askLock(){
   $("lkyes").onclick=()=>{close();if(game&&game.online)return netSend({type:"act",what:"lock"});const m=P()[0];if(!lockWindow()||m.usedLock||!m.alive)return renderTown();m.usedLock=true;setLock(true)};
   $("lkno").onclick=close;
 }
-const shootOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&game.night>1&&me.alive&&(game.online?!!(G&&G.canShoot):REGRAS.podeAtirar({role:me.role.id,alive:true,balas:me.balas,tirouHoje:me.tirouHoje}))};
-const gunOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&game.night>1&&me.alive&&(me.role.id==="pistoleiro"||me.role.id==="mafioso")&&(game.online?!!(G&&G.canGun):!me.usouTiroteio)};
-const readOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&game.night>1&&me.alive&&me.role.id==="vidente"&&(game.online?!!(G&&G.canRead):!!me.astros&&!me.leu)};
-const dissOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&game.night>1&&me.alive&&me.role.id==="coronador"&&(game.online?!!(G&&G.canDissect):!me.dissHoje)};
+const shootOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&(game.online?!!(G&&G.canShoot):REGRAS.podeAtirar({role:me.role.id,alive:true,balas:me.balas,tirouHoje:me.tirouHoje}))};
+const gunOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&(me.role.id==="pistoleiro"||me.role.id==="mafioso")&&(game.online?!!(G&&G.canGun):!me.usouTiroteio)};
+const readOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&me.role.id==="vidente"&&(game.online?!!(G&&G.canRead):!!me.astros&&!me.leu)};
+const dissOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&me.role.id==="coronador"&&(game.online?!!(G&&G.canDissect):!me.dissHoje)};
 function infoSheet(ic,title,text){open(`<div class="em">${ic}</div><h2>${esc(title)}</h2><p class="ln">${hl(text)}</p><button class="btn primary" id="iok">Entendi</button>`);$("iok").onclick=close}
 function psicoSheet(nome,t){open(`<div class="em">📜</div><h2>Psicografia</h2><p class="note">Anotações de ${esc(nome)}</p><p class="ln" style="white-space:pre-wrap;max-height:50vh;overflow:auto">${esc(t||"Não deixou nenhuma anotação.")}</p><button class="btn primary" id="iok">Entendi</button>`);$("iok").onclick=close}
 function askGun(){
@@ -974,7 +955,7 @@ function doGun(){
   me.usouTiroteio=true;(game.pub=game.pub||[]).push("💥 Começou um tiroteio, corram para suas casas!");
   $("tinfo").classList.remove("on");close();startNight();announce("💥","TIROTEIO","Começou um tiroteio, corram para suas casas!");
 }
-const howlOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&game.night>1&&me.alive&&me.role.id==="lobisomem"&&(game.online?!!(G&&G.canHowl):!me.usouUivo)};
+const howlOk=()=>{const me=P()[0];return !!game&&game.phase==="day"&&me.alive&&me.role.id==="lobisomem"&&(game.online?!!(G&&G.canHowl):!me.usouUivo)};
 function askHowl(){
   if(!howlOk())return;
   const ja=REGRAS.luaCheia(game.night+1,game)?" <b>Atenção: a próxima noite já é de Lua Cheia.</b>":"";
@@ -1129,7 +1110,6 @@ function beginDay(){
 }
 function botNominate(b){
   const p=P()[b];if(!p.alive)return;
-  if(game.night>1){
   if((p.role.id==="xerife"&&p.balas>0&&Math.random()<.1)||(p.role.id==="xerifec"&&!p.tirouHoje&&Math.random()<.25)){const o=al().filter(x=>x!==p);if(o.length){fire(b,P().indexOf(rnd(o)),rnd(REGRAS.IDS));return}}
   if((p.role.id==="mafioso"||p.role.id==="pistoleiro")&&!p.usouTiroteio&&Math.random()<.06){p.usouTiroteio=true;
     const eu=P()[0],vi=eu.alive&&(eu.role.id==="xerife"||eu.role.id==="xerifec");if(vi)(game.vistos=game.vistos||{})[b]=p.role.id;
@@ -1137,7 +1117,6 @@ function botNominate(b){
   if(p.role.id==="prefeito"){if(!p.revealed){if(Math.random()<.35){reveal(b);return}}else if(!p.usedRec&&Math.random()<.07){recolher(b);return}}
   if(p.role.id==="carcereiro"&&!p.noExec&&game.jail==null&&Math.random()<.7){const o=al().filter(x=>x!==p);if(o.length){game.jail=P().indexOf(rnd(o));return}}
   if(p.role.id==="lobisomem"&&!p.usouUivo&&Math.random()<.08){howl(p);return}
-  }
   if(p.role.id==="coringa"&&!game.tried.has(b)&&Math.random()<.6){game.noms[b]=b;checkTrial();return}
   const pool=al().filter(x=>x!==p&&!game.tried.has(P().indexOf(x))&&!(mafia(p)&&mafia(x)));
   if(!pool.length)return;
@@ -1164,7 +1143,7 @@ function beginVoting(){
   const now=T();game.forced=null;game.phase="voting";game.until=now+30000;
   game.vEv=voters().filter(p=>!p.me).map(p=>({t:now+2000+Math.random()*20000,b:P().indexOf(p)}));
   const bj=voters().find(p=>!p.me&&p.role.id==="juiz"&&!p.usedJudge);
-  if(game.night>1&&bj&&P()[game.def].role.lealdade!=="Cidade"&&Math.random()<.5){bj.usedJudge=true;bj.juizRev=true;game.forced=P().indexOf(bj)}
+  if(bj&&P()[game.def].role.lealdade!=="Cidade"&&Math.random()<.5){bj.usedJudge=true;bj.juizRev=true;game.forced=P().indexOf(bj)}
   renderTown();
 }
 function useJudge(){
@@ -1597,7 +1576,7 @@ function renderTown(){
   const dy=["day","defense","voting"].includes(st);let xb="";game.lkBtn=false;
   if(n&&me.alive){
     if(st==="day")xb+=`<button class="btn ${game.dnReady&&game.dnReady.has(0)?"dim":""}" id="tdn">Cai a Noite</button>`;
-    if(game.night>1&&me.role.id==="juiz"&&!me.usedJudge&&game.def!==0&&(st==="defense"||st==="voting"))xb+='<button class="btn dark pw" id="tjudge">⚖️ Condenação</button>';
+    if(me.role.id==="juiz"&&!me.usedJudge&&game.def!==0&&(st==="defense"||st==="voting"))xb+='<button class="btn dark pw" id="tjudge">⚖️ Condenação</button>';
     if(st==="day"&&gunOk())xb+='<button class="btn dark pw" id="tgun">💥 Tiroteio</button>';
     if(st==="day"&&howlOk())xb+='<button class="btn dark pw" id="thowl">🐺 Uivar</button>';
     if(me.role.id==="prefeito"){
@@ -1618,8 +1597,8 @@ function renderTown(){
   if(canVote){const v=x=>{game.votes[0]=x;renderTown()};$("vi").onclick=()=>v("i");$("vg").onclick=()=>v("g");$("va").onclick=()=>v("a")}
   const bx=(id,f)=>{const e=$(id);if(e)e.onclick=f};
   bx("tjudge",useJudge);bx("tpapel",askPapel);bx("tgun",askGun);bx("thowl",askHowl);
-  const showRev=n>1&&me.alive&&me.role.id==="prefeito"&&!me.revealed&&dy;
-  const showRec=n>1&&me.alive&&me.role.id==="prefeito"&&me.revealed&&!me.usedRec&&dy;
+  const showRev=!!n&&me.alive&&me.role.id==="prefeito"&&!me.revealed&&dy;
+  const showRec=!!n&&me.alive&&me.role.id==="prefeito"&&me.revealed&&!me.usedRec&&dy;
   $("tmayor").innerHTML=showRev?'<button class="btn dark" id="trev">👑 Revelar-se</button>':showRec?'<button class="btn dark" id="trec">🔔 Toque de Recolher</button>':"";
   $("tnote").classList.toggle("low",showRev||showRec);
   {const ev=$("tev");ev.classList.toggle("on",st==="day"&&n>0);ev.classList.toggle("open",!!game.evOpen);ev.querySelector(".dot").style.display=game.evNew&&!game.evOpen?"block":"none"}
@@ -1630,8 +1609,8 @@ function renderTown(){
 function houseTap(i){
   const p=P()[i],me=P()[0],st=game.phase,T=curT(),ok=!!T&&(T.a.dead?!p.alive:p.alive)&&T.a.ok(p,T.me),
     known=p.me||p.jz||p.marca||(game.vistos&&game.vistos[i])||(mafia(me)&&mafia(p))||(game.mkn&&game.mkn.has(i)),el=$("tinfo"),
-    tried=st==="day"&&game.tried.has(i),canJ=st==="day"&&me.alive&&p.alive&&!p.me&&game.trials<3&&!tried,mine=game.noms&&game.noms[0]===i,canJail=st==="day"&&game.night>1&&!me.noExec&&me.role.id==="carcereiro"&&me.alive&&p.alive&&!p.me,canS=shootOk()&&p.alive&&!p.me,canR=readOk()&&p.alive&&!p.me,canD=dissOk()&&!p.alive&&!(game.online?(G.dissected||[]).map(toL).includes(i):(me.diss||[]).includes(i)),sel=!!T&&!!T.a.multi&&Array.isArray(game.acts[0])&&game.acts[0].includes(i);
-  el.innerHTML=`<b>${esc(p.name)}${p.me?" (você)":""}${p.alive?"":" ✝"}</b><p>${esc(p.tag||"")}</p><p style="font-size:.8rem;color:#b9a77a">Casa ${p.slot+1}</p>${known?`<p>${hl("Papel: "+p.role.nome)}</p>`:""}${p.revealed?"<p>👑 Prefeito da Cidade</p>":""}${p.jz?"<p>⚖️ Juiz da Cidade</p>":""}${tried?"<p>⚖️ Já foi julgado hoje.</p>":""}${ok?`<button class="btn primary" id="tpick">${p.me&&T.k==="lobisomem"?"Ficar em casa":T.a.multi?(sel?"Tirar da revista":"Revistar esta casa"):"Escolher como alvo"}</button>`:""}${canJ?`<button class="btn primary" id="tjul">${mine?"Retirar julgamento":"Julgamento"}</button>`:""}${canJail?`<button class="btn primary" id="tjail">${game.jail===i?"Soltar":"Prender"}</button>`:""}${canS?'<button class="btn dark" id="tshoot">💥 Atirar</button>':""}${canR?'<button class="btn primary" id="tread">🖐️ Ler a mão</button>':""}${canD?'<button class="btn primary" id="tdiss">🔪 Dissecar corpo</button>':""}<button class="back" id="tclose">Fechar</button>`;
+    tried=st==="day"&&game.tried.has(i),canJ=st==="day"&&me.alive&&p.alive&&!p.me&&game.trials<3&&!tried,mine=game.noms&&game.noms[0]===i,canJail=st==="day"&&!me.noExec&&me.role.id==="carcereiro"&&me.alive&&p.alive&&!p.me,canS=shootOk()&&p.alive&&!p.me,canR=readOk()&&p.alive&&!p.me,canD=dissOk()&&!p.alive&&!(game.online?(G.dissected||[]).map(toL).includes(i):(me.diss||[]).includes(i)),sel=!!T&&!!T.a.multi&&Array.isArray(game.acts[0])&&game.acts[0].includes(i);
+  el.innerHTML=`<b>${esc(p.name)}${p.me?" (você)":""}${p.alive?"":" ✝"}</b><p>${esc(p.tag||"")}</p><p style="font-size:.8rem;color:#b9a77a">Casa ${p.slot+1}</p>${known?`<p>${hl("Papel: "+(!game.online&&!game.win&&!p.me&&p.marca==="xerife"&&!(game.vistos&&game.vistos[i])?"Xerife":p.role.nome))}</p>`:""}${p.revealed?"<p>👑 Prefeito da Cidade</p>":""}${p.jz?"<p>⚖️ Juiz da Cidade</p>":""}${tried?"<p>⚖️ Já foi julgado hoje.</p>":""}${ok?`<button class="btn primary" id="tpick">${p.me&&T.k==="lobisomem"?"Ficar em casa":T.a.multi?(sel?"Tirar da revista":"Revistar esta casa"):"Escolher como alvo"}</button>`:""}${canJ?`<button class="btn primary" id="tjul">${mine?"Retirar julgamento":"Julgamento"}</button>`:""}${canJail?`<button class="btn primary" id="tjail">${game.jail===i?"Soltar":"Prender"}</button>`:""}${canS?'<button class="btn dark" id="tshoot">💥 Atirar</button>':""}${canR?'<button class="btn primary" id="tread">🖐️ Ler a mão</button>':""}${canD?'<button class="btn primary" id="tdiss">🔪 Dissecar corpo</button>':""}<button class="back" id="tclose">Fechar</button>`;
   el.classList.add("on");
   {const ts=$("tshoot");if(ts)ts.onclick=()=>{el.classList.remove("on");askShoot(i)}}
   {const tr=$("tread");if(tr)tr.onclick=()=>{el.classList.remove("on");readHand(i)}}

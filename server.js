@@ -396,8 +396,6 @@ function volta(conn, m) {
 function onMsg(c, m, conn) {
   if (m.type === "rejoin") { if (!(conn || c).room && !(conn || c).jogador) volta(conn || c, m); return; }
   const r = c.room, isHost = r && r.host === c;
-  /* nenhuma habilidade diurna no primeiro dia */
-  if (r && r.g && r.g.night === 1 && DAYTIME.includes(r.g.phase) && ["judge", "jail", "shoot", "desafio", "dissect", "disfarce", "eliminar", "readhand", "gunfight", "howl", "reveal", "recall", "psico"].includes(m.type)) return;
   if (m.type === "queda") {
     if (!isHost || !r.g || r.g.win) return;
     r.g.perguntar = false;
