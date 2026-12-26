@@ -445,7 +445,7 @@
     todos("acompanhante").forEach(a => { if (sk >= 0 && A[a] === sk && a !== preso) { dAcomp.push(a); say(a, "Seu alvo era um Serial-Killer. Você foi morto."); } });
 
     /* quem foi até a casa x (entre as habilidades listadas) */
-    const visitas = (x, ks, soLivres) => ps.map((_, i) => i).filter(i => i !== x && (A[i] === x || (R3[i] && R3[i].includes(x))) && ks.includes(K[i]) && (!soLivres || !blq(i)));
+    const visitas = (x, ks, soLivres) => ps.map((_, i) => i).filter(i => i !== x && (A[i] === x || (R3[i] && R3[i].includes(x))) && ks.includes(K[i]) && !blq(i));
     const BASE = ["guarda", "medico", "detetive", "acompanhante", "chantagista", "incriminador", "espiao", "investigador", "serial", "encapuzado", "xerifec", "juiz", "coronador", "pistoleiro", "amaldicoado", "arauto", "faro"];
     const comMafia = (v, x, fora) => { if (att === x && ex >= 0 && ex !== x && ex !== fora && !v.includes(ex)) v.push(ex); return v; };
 
@@ -561,7 +561,6 @@
     }
     const mortos = [...new Set([...base, ...dMald])];
     mortos.forEach(i => aviso.unshift("☠️ " + ps[i].name + " morreu durante a noite."));
-    if (!mortos.length) aviso.unshift("🌅 Ninguém morreu esta noite.");
     if (ps.uivadas && ps.uivadas.includes(noite)) aviso.unshift("🐺 " + UIVO);
     /* autores das mortes (para o Coronador e o Detetive): todos os atacantes */
     [[dMafia, ex], [dSerial, sk], [dPist, pi], [dPistSelf, pi], [dExec, jlr]].forEach(([v, au]) => feito(v, au));
@@ -647,10 +646,10 @@
     res.autores.forEach((a, i) => { ps[i].autor = a; });
     res.matou.forEach(([p]) => { ps[p].mortes = (ps[p].mortes || 0) + 1; });
     res.recebeu.forEach(i => { ps[i].maldicoes = (ps[i].maldicoes || 0) + 1; });
-    Object.keys(res.astros).forEach(i => { ps[i].astros = res.astros[i]; ps[i].leu = false; });
+    Object.keys(res.astros).forEach(i => { ps[i].astros = [...new Set((ps[i].astros || []).concat(res.astros[i]))]; ps[i].leu = false; });
     res.trocas.forEach(([a, b]) => trocar(ps[a], ps[b]));
   }
-  const avisoPaz = n => n >= 2 && n < NOITES_EM_PAZ ? "🕊️ Já são " + n + " noites seguidas sem mortes. Com " + NOITES_EM_PAZ + ", a Cidade vence." : null;
+  const avisoPaz = n => n >= 1 && n <= NOITES_EM_PAZ ? ["🌅 Ninguém morreu esta noite " + n + "/" + NOITES_EM_PAZ, "Se ninguém morrer por " + NOITES_EM_PAZ + " noites seguidas, vitória da Cidade!"] : [];
 
   const api = { FACCOES, PAPEIS, IDS, VAGAS, COMPOSICOES, nome, faccao, categoria, limite, ehMafia, elegiveis, composicoes, problema, opcoes, sortear,
     disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesAtaque, atacar, dueloBot, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, chefeAtual, luaCheia, podeUivar, uivar, UIVO, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
