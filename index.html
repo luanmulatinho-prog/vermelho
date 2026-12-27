@@ -586,7 +586,7 @@ function startDeusTeste(n){
       if(p.role==="carcereiro"&&g.preso!=null&&Math.random()<.3)g.exec.add(i);
       const k=REGRAS.habilidade(g.ps,g.night,i,g.preso);if(!k)return;
       const alvos=g.ps.map((_,t)=>t).filter(t=>REGRAS.podeAlvo(k,g.ps,t,i));if(!alvos.length)return;
-      g.esc[i]=k==="xerifec"?[um(alvos)]:um(alvos);
+      g.esc[i]=um(alvos);
       if(k==="arauto"||k==="pistoleiro")g.pal[i]=um(REGRAS.IDS.filter(x=>x!=="chefe"));
       if(REGRAS.ehMafia(p.role))g.log.push("[Máfia] "+p.name+": meu alvo é "+g.ps[[].concat(g.esc[i])[0]].name+".");
     });
@@ -784,8 +784,8 @@ const ROLES=[
    objetivo:"Remover todos que não estão alinhados com a Cidade."},
   {id:"encapuzado",nome:"Encapuzado",emoji:"🥷",img:IMG.encapuzado,lealdade:"Máfia",
    dia:[],
-   noite:[["Emboscada", "Mate quem visitar a casa do seu alvo."]],
-   atributos:"Ao emboscar a casa de um preso, você mata quem tentar visitá-lo. Se o visitante for um Serial-Killer ou um Lobisomem transformado, você morre. O Guarda-Costas mata você se um visitar o outro ou se os dois visitarem a mesma casa, e você nunca o mata.",
+   noite:[["Emboscada", "Mate um dos visitantes da casa do seu alvo, sorteado."]],
+   atributos:"A Emboscada mata um visitante sorteado e nunca mata a Máfia. Um Guarda-Costas no local ou na própria casa mata você e cancela a Emboscada; se ele visitar você, você morre, mas a Emboscada ocorre. Se um Serial-Killer ou um Lobisomem transformado visitar a casa, você morre. Na casa de um preso, a Emboscada alcança quem tentar visitá-lo.",
    objetivo:"Assassinar todos que não se submeterem à Máfia."},
   {id:"arauto",nome:"Arauto",emoji:"📯",img:IMG.arauto,lealdade:"Cidade",
    dia:[],
@@ -810,12 +810,12 @@ const ROLES=[
   {id:"pistoleiro",nome:"Pistoleiro",emoji:"💥",img:IMG.pistoleiro,lealdade:"Neutro",
    dia:[["Tiroteio", "Uma vez por partida, inicie um tiroteio anônimo: ninguém morre e a noite cai. O Xerife e o Xerife Corrupto descobrem quem você é."], ["Desafio", "Escolha um desafiante para duelar durante a noite. Ele é avisado na hora e o desafio não pode ser cancelado."]],
    noite:[["Duelo","Você tem a noite toda para acertar o papel do desafiante, e ele para acertar a sua identidade. Se só um acertar, o outro morre."]],
-   atributos:"Se ambos errarem ou ambos acertarem, ninguém morre e você não desafia na noite seguinte; se ambos acertarem, o desafiante descobre quem você é. Só desafia cada jogador uma vez (conta quando o duelo acontece). O duelo impede a habilidade do desafiante. Desafiar o Chefão, o Xerife ou um Lobisomem na Lua Cheia mata você no início da noite.",
+   atributos:"Se ambos errarem ou ambos acertarem, ninguém morre e você não desafia na noite seguinte; se ambos acertarem, o desafiante descobre quem você é. Só desafia cada jogador uma vez (conta quando o duelo acontece). O duelo impede a habilidade do desafiante. Desafiar o Chefão, o Xerife ou um Lobisomem na Lua Cheia mata você no início da noite. O Elixir da Vida impede o duelo.",
    objetivo:"Vença sozinho ao ganhar duelos: 1 (até 5 jogadores), 2 (6 a 10) ou 3 (11 a 16)."},
   {id:"amaldicoado",nome:"Amaldiçoado",emoji:"☠️",img:IMG.amaldicoado,lealdade:"Neutro",
    dia:[],
    noite:[["Maldição", "Troque de papel com seu alvo."]],
-   atributos:"Seu alvo não sabe quem passou a maldição. Recebê-la pela segunda vez mata. Se o alvo for Neutro ou da Máfia, os dois morrem. Não se pode amaldiçoar um Prefeito declarado ou um Juiz revelado.",
+   atributos:"Seu alvo não sabe quem passou a maldição. Recebê-la pela segunda vez mata. Se o alvo for Neutro ou da Máfia, só você morre. Não se pode amaldiçoar um Prefeito declarado ou um Juiz revelado.",
    objetivo:"Vença com outro papel."},
 ];
 let testN=16,testRole="",testHouse="casa1",game=null,testCfg=novaCfg();
@@ -1040,7 +1040,6 @@ const P=()=>game.players,al=()=>P().filter(p=>p.alive),mafia=p=>p.role.lealdade=
  team=me=>mafia(me)?`<p class="note">Sua equipe: ${P().filter(mafia).map(p=>hl(p.name+(p.alive?"":" ✝")+" ("+p.role.nome+")")).join(", ")}</p>`:"";
 function scr(h,fn){$("tinfo").classList.remove("on");game.cur=fn;if($("town").classList.contains("on"))renderTown();open(h+Q);$("q").onclick=()=>askLeave(fn)}
 function botPick(k,p,o){
-  if(k==="xerifec")return o.slice().sort(()=>Math.random()-.5).slice(0,3).map(x=>P().indexOf(x));
   if(k==="incendiario"){const w=game.wet||new Set();if(w.size>=3&&Math.random()<.6)return -1;const f=o.filter(x=>!w.has(P().indexOf(x)));return P().indexOf(rnd(f.length?f:o))}
   return P().indexOf(rnd(o));
 }
