@@ -177,7 +177,7 @@
     if (ehMafia(r)) ps.forEach((q, i) => { if (i !== d && q.alive && ehMafia(q.role)) duelo.avisos.push([i, ps[d].name + " foi desafiado para um duelo e não participa do chat esta noite."]); });
     return duelo;
   }
-  /* o Pistoleiro tenta o papel do Desafiante; o Desafiante tenta a identidade do Pistoleiro */
+  /* o Pistoleiro tenta o papel do Desafiado; o Desafiado tenta a identidade do Pistoleiro */
   const opcoesAtaque = (ps, u, i) => i === u.p ? IDS.slice() : ps.map((_, t) => t).filter(t => t !== u.d && ps[t].alive);
   function atacar(ps, u, i, x) {
     if (u.fim || (i !== u.p && i !== u.d) || u.atq[i] !== undefined || !opcoesAtaque(ps, u, i).includes(x)) return false;
@@ -226,7 +226,8 @@
     if (!q.alive) return false;
     if (k === "amaldicoado") return t !== i && !q.revealed && !q.juizRev;
     if (k === "lobisomem") return true;
-    if (k === "chefe" || k === "chantagista" || k === "incriminador" || k === "investigador") return !ehMafia(q.role);
+    if (k === "chantagista") return true; /* inclusive a Máfia e ele mesmo */
+    if (k === "chefe" || k === "incriminador" || k === "investigador") return !ehMafia(q.role);
     if (k === "espiao" && (ps[i].espiados || []).includes(t)) return false;
     if (k === "faro" && (ps[i].farejados || []).includes(t)) return false;
     return t !== i;
