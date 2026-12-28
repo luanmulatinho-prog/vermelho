@@ -1568,7 +1568,7 @@ function renderTown(){
   let note="";
   if(!built)note="<p>Toque em um lote livre para construir a sua casa. Você também pode escolher o seu personagem.</p>";
   else if(!n)note=`<p>${r.has(0)?"Aguardando os outros jogadores…":"Quando todos estiverem prontos, a noite cai."} (${r.size}/${P().length})</p><p class="note">Você pode mudar a sua casa de lugar até a noite cair.</p>`;
-  else if(st==="night")note=`<p>${hl(mafia(me)?String(game.nmsg).replace(/ Alvo(?: escolhido)?: .*?\.(?= |$)/,""):game.nmsg)}</p>${game.lock?"<p>🔒 Lockdown! O Prefeito trancou a cidade: ninguém pode sair de casa esta noite.</p>":""}${team(me)}`;
+  else if(st==="night")note=`<p>${hl(mafia(me)?String(game.nmsg).replace(/ Alvo(?: escolhido)?: .*?\.(?= |$)/,""):game.nmsg)}</p>${game.lock?"<p>🔒 Lockdown! O Prefeito trancou a cidade: ninguém pode sair de casa esta noite.</p>":""}`;
   else if(st==="day")note=!game.evOpen?"":(game.pub||[]).map(t=>`<p>${hl(t)}</p>`).join("")+(me.role.id==="carcereiro"&&me.alive&&game.jail!=null?`<p>${hl("Você vai prender "+P()[game.jail].name+" esta noite.")}</p>`:"")+`<p class="note">Toque em uma casa e escolha “Julgamento”${me.role.id==="carcereiro"&&me.alive?" ou “Prender”":""}.${game.dnReady?" Cai a Noite: "+game.dnReady.size+"/"+al().length+".":""}</p>`;
   else if(st==="defense")note=`<p>⚖️ ${esc(d.name)}${d.me?" (você)":""} está em julgamento e tem 30s para se defender.</p>`;
   else if(st==="voting")note=`<p>🗳️ Julgamento de ${esc(d.name)}. ${canVote?"Qual é o seu voto?":game.votes[0]?"Seu voto foi registrado.":"Aguarde a votação."}${me.revealed&&me.alive?" Seu voto vale por 3.":""}</p>`;
