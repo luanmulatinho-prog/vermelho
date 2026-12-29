@@ -6,6 +6,8 @@ const R = require("./regras.js");
 const PORT = process.env.PORT || 3000;
 
 const server = http.createServer((req, res) => {
+  const casa = /^\/casas\/(\d{1,2})\.webp$/.exec(req.url.split("?")[0]);
+  if (casa) return void fs.readFile(path.join(__dirname, "casas", casa[1] + ".webp"), (e, d) => { res.writeHead(e ? 404 : 200, { "Content-Type": "image/webp", "Cache-Control": e ? "no-store" : "public, max-age=86400" }); res.end(e ? "" : d); });
   if (req.url === "/healthz") { res.end("ok"); return; }
   const js = req.url.split("?")[0] === "/regras.js";
   fs.readFile(path.join(__dirname, js ? "regras.js" : "index.html"), (e, d) => {
@@ -94,9 +96,11 @@ function view(g, p) {
   return { type: "g", phase: g.phase, left: Math.max(0, g.until - Date.now()), night: g.night, win: g.win, me: i, role: mine,
     kind: night && !inJail ? keyOf(g, p) : null, tg: targets(g, p), pick: night && a.t >= 0 ? a.t : null, picks: night && !inJail && a.ts ? a.ts : [], vote: g.votes[i] || null,
     noms: g.noms, def: g.def, tried: [...g.tried], trials: g.trials, vres: g.vres, cond: g.cond, dn: [...g.dn], ready: [...g.ready],
-    ps: g.ps.map(q => ({ mk: q.marca || p.vistos.get(q) || null, n: q.name, a: q.alive, m: !!q.revealed, jz: !!q.juizRev, s: q.slot, c: q.ch,
+    ps: g.ps.map(q => ({ mk: q.marca || p.vistos.get(q) || null, n: q.name, a: q.alive, m: !!q.revealed, jz: !!q.juizRev, s: q.slot, c: q.ch, k: q.house || 0,
       r: (g.win || q === p) ? q.role : q.marca || p.vistos.get(q) || (q.revealed ? "prefeito" : q.juizRev ? "juiz" : p.known.has(q) || (isMafia(mine) && isMafia(q.role)) ? q.role : null) })),
     pub: g.pub, priv: p.priv.slice(-20), mates,
+    whisper: up && SPEAK(g) && !g.silent.has(p) ? Math.max(0, 3 - (p.susDia === g.night ? p.sus : 0)) : 0,
+    letter: up && g.phase === "night" && !inJail,
     died: g.phase === "secret" && p.died, now: g.phase === "secret" ? p.now : [],
     lock: night && g.lock, jailed: inJail, silent: dy && g.silent.has(p),
     jailChat: night && p.alive && g.jailNow != null && (inJail || jailer),
@@ -118,6 +122,7 @@ function view(g, p) {
     uivadas: g.ps.uivadas || [], canHowl: up && g.phase === "day" && R.podeUivar(p),
     match: a.k === "incendiario" && a.t === -1, wet: mine === "incendiario" ? [...g.wet] : [] };
 }
+const SPEAK = g => DAYTIME.includes(g.phase) || g.phase === "verdict";
 function godView(r) {
   const g = r.g, d = r.deus; if (!g || !d || d.room !== r) return;
   send(d, { type: "god", phase: g.phase, night: g.night, win: g.win, host: r.host === d,
@@ -130,7 +135,7 @@ const announce = (r, ic, title, sub, ms) => r.g.ps.forEach(p => { if (p.room ===
 function setTimer(r, ms) { const g = r.g; clearTimeout(g.timer); if (g.paused) { g.paused.left = ms; return; } g.until = Date.now() + ms; g.timer = setTimeout(() => advance(r), ms); }
 /* anoitecer: animação de 5s antes da noite de 60s */
 function startDusk(r) {
-  const g = r.g; g.night++; g.phase = "dusk"; g.acts = {}; g.votes = {}; g.noms = {}; g.def = null; g.lock = false; g.silent = new Set(); g.pub = [];
+  const g = r.g; g.night++; g.phase = "dusk"; g.acts = {}; g.cartas = {}; g.votes = {}; g.noms = {}; g.def = null; g.lock = false; g.silent = new Set(); g.pub = [];
   const jr = rl(g, "carcereiro"), jp = g.jail != null ? g.ps[g.jail] : null; g.jailNow = null; g.jailFail = null; g.fuga = null;
   if (jr && jp && jp.alive && jp !== jr) { if (jp.role === "lobisomem" && R.luaCheia(g.night, g.ps)) g.fuga = g.jail; else g.jailNow = g.jail; }
   g.jail = null;
@@ -219,9 +224,19 @@ function resolveNight(r) {
   const duelo = R.resolverDuelo(ps, g.duelo);
   if (duelo) duelo.revela.forEach(([i, t, papel]) => ps[i].vistos.set(ps[t], papel));
   const res = R.resolverNoite({ duelo, ps, noite: g.night, escolhas, alerta, executar, lock: g.lock, preso: g.jailNow, fuga: g.fuga, falhaPrisao: g.jailFail, gasolina: g.wet, palpites, papeisInicio: g.inicio });
+  /* cartas: chegam ao destinatário ou, se ele morrer nesta noite, ficam à vista de todos */
+  const achadas = [], enviadas = [];
+  Object.entries(g.cartas || {}).forEach(([i, c]) => {
+    const de = ps[i], para = ps[c.to]; if (!de || !para) return;
+    const sig = c.sig === "eu" ? de.name : c.sig === "anon" ? null : ps[c.sig].name;
+    const assin = sig ? "assinada por " + sig : "anônima";
+    enviadas.push("Carta de " + de.name + " para " + para.name + " (" + assin + "): “" + c.t + "”");
+    if (res.mortos.includes(c.to)) achadas.push("💌 Carta encontrada com " + para.name + ", " + assin + ": “" + c.t + "”");
+    else res.msgs[c.to].push("💌 Carta " + assin + ": “" + c.t + "”");
+  });
   ps.forEach((p, i) => { p.now = res.msgs[i]; p.died = false; res.msgs[i].forEach(t => p.priv.push("Noite " + g.night + ": " + t)); });
   res.mortos.forEach(i => { ps[i].alive = false; ps[i].died = true; ps[i].cause = res.causa.get(i); });
-  g.relatorio = acoes.concat(res.msgs.flatMap((l, i) => l.map(t => ps[i].name + " (" + papeis[i] + ") recebeu: " + t)), res.mortos.map(i => "Morreu: " + ps[i].name));
+  g.relatorio = acoes.concat(enviadas, res.msgs.flatMap((l, i) => l.map(t => ps[i].name + " (" + papeis[i] + ") recebeu: " + t)), res.mortos.map(i => "Morreu: " + ps[i].name));
   R.aplicarNoite(ps, res);
   g.imune = res.imunidade >= 0 ? { t: res.imunidade, j: res.juizImune } : null;
   ps.forEach(p => { p.leu = false; });
@@ -232,7 +247,7 @@ function resolveNight(r) {
   g.silent = new Set(res.calados.map(i => ps[i]));
   g.paz = res.mortos.length ? 0 : g.paz + 1;
   const paz = R.avisoPaz(g.paz);
-  g.pub = paz.concat(res.aviso);
+  g.pub = paz.concat(res.aviso, achadas);
 }
 function advance(r) {
   const g = r.g; if (!g || g.win) return;
@@ -255,7 +270,7 @@ function startGame(r) {
   r.g = { log: [], relatorio: [], ps: jogam, phase: "setup", night: 0, acts: {}, votes: {}, noms: {}, pub: [], win: null, until: 0, timer: null,
     def: null, tried: new Set(), trials: 0, dn: new Set(), ready: new Set(), vres: "", cond: false, forced: null, dayLeft: 0,
     lock: false, silent: new Set(), paz: 0, jail: null, jailNow: null, jailFail: null, wet: new Set(), imune: null, inicio: jogam.map(p => p.role) };
-  r.g.ps.forEach((p, i) => Object.assign(p, { slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, notes: "", psico: 0, elixir: 0, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, marca: null, vistos: new Map(), known: new Set(), usouBala: false, balas: p.role === "xerife" ? R.BALAS_XERIFE : 0, desafio: null, duelados: [], semDuelo: 0, tirouHoje: false, culpa: false, mChefe: false, mInst: false, usouUivo: false, farejados: [],
+  r.g.ps.forEach((p, i) => Object.assign(p, { house: 0, sus: 0, susDia: null, slot: null, ch: chars[i], alive: true, priv: [], now: [], died: false, alerts: 3, notes: "", psico: 0, elixir: 0, revealed: false, usedLock: false, usedRec: false, usedJudge: false, noExec: false, cause: null, marca: null, vistos: new Map(), known: new Set(), usouBala: false, balas: p.role === "xerife" ? R.BALAS_XERIFE : 0, desafio: null, duelados: [], semDuelo: 0, tirouHoje: false, culpa: false, mChefe: false, mInst: false, usouUivo: false, farejados: [],
     disfarce: null, espiados: [], eliminados: [], elimHoje: false, maldicoes: 0, mortes: 0, usouTiroteio: false, juizRev: false, autor: null, dissHoje: false, diss: [], autoresSec: [], astros: null, leu: false }));
   setTimer(r, SETUP); if (ausentes(r.g).length) pause(r);
   pushG(r); sendQueda(r);
@@ -668,6 +683,28 @@ function onMsg(c, m, conn) {
       break;
     }
     case "leave": leave(c); break;
+    case "kind": {
+      const g = r && r.g, k = m.k; if (!g || g.phase !== "setup" || !Number.isInteger(k) || k < 0 || k > 17) return;
+      c.house = k; pushG(r); break;
+    }
+    case "whisper": {
+      const g = r && r.g; if (!g || g.win || !c.alive || !SPEAK(g) || g.silent.has(c)) return;
+      const q = g.ps[m.target], t = String(m.t || "").trim().slice(0, 140); if (!q || q === c || !q.alive || !t) return;
+      if (c.susDia !== g.night) { c.susDia = g.night; c.sus = 0; }
+      if (c.sus >= 3) return;
+      c.sus++;
+      if (q.room === r) send(q, { type: "chat", ch: "pub", w: true, n: c.name + " cochichou", t });
+      send(c, { type: "chat", ch: "pub", w: true, n: "Você cochichou para " + q.name, t });
+      g.log.push("[Cochicho] " + c.name + " → " + q.name + ": " + t); send(c, view(g, c)); godView(r); break;
+    }
+    case "letter": {
+      const g = r && r.g; if (!g || g.win || !c.alive || g.phase !== "night" || jailed(g, c)) return;
+      const q = g.ps[m.target], t = String(m.t || "").trim().slice(0, 300); if (!q || q === c || !q.alive || !t) return;
+      let sig = m.sig === "eu" || m.sig === "anon" ? m.sig : +m.sig;
+      if (typeof sig === "number" && (!g.ps[sig] || !g.ps[sig].alive || g.ps[sig] === q)) return;
+      g.cartas[idx(g, c)] = { to: m.target, t, sig };
+      sendInfo(c, "✉️", "Carta", "Sua carta para " + q.name + " será entregue ao amanhecer. Se escrever outra esta noite, ela substitui esta."); break;
+    }
   }
 }
 
