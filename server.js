@@ -129,7 +129,28 @@ function godView(r) {
     players: g.ps.map(p => ({ n: p.name, alive: p.alive, papel: R.PAPEIS[p.role][0], disfarce: p.role === "chefe" && p.disfarce ? R.PAPEIS[p.disfarce][0] : null })),
     rel: ["night", "dusk", "setup"].includes(g.phase) ? null : g.relatorio, chat: g.log.slice(-100), pub: g.pub });
 }
-const pushG = r => { r.g.ps.forEach(p => { if (p.room === r) send(p, view(r.g, p)); }); godView(r); };
+const NOMEAR = +process.env.NOMEAR_MS || 15000;
+/* guarda quem comandava; se a Máfia ficar sem comando, o morto tem 15s para nomear o novo Mafioso */
+function sucessao(r) {
+  const g = r.g; if (!g || g.win || g.nomeando || ["setup", "end"].includes(g.phase)) return;
+  const op = R.herdeiros(g.ps);
+  if (!op.length) { const c = R.chefeAtual(g.ps); if (c >= 0) { g.lider = c; g.mf = g.ps.findIndex(p => p.alive && p.role === "mafioso"); } return; }
+  if (R.vencedor(g.ps, g.paz)) return;
+  const quem = g.mf >= 0 && !g.ps[g.mf].alive ? g.ps[g.mf] : g.ps[g.lider];
+  const n = g.nomeando = { quem, timer: setTimeout(() => nomear(r, null), quem && quem.room === r && !quem.off ? NOMEAR : 0) };
+  if (quem && quem.room === r) send(quem, { type: "nomear", left: NOMEAR, opts: op.map(i => ({ i, n: g.ps[i].name })) });
+}
+function nomear(r, i) {
+  const g = r.g, n = g && g.nomeando; if (!n) return;
+  clearTimeout(n.timer); g.nomeando = null;
+  if (g.win) return;
+  const op = R.herdeiros(g.ps); if (!op.length) return;
+  const k = op.includes(i) ? i : op[Math.floor(Math.random() * op.length)], novo = g.ps[k];
+  novo.role = "mafioso"; delete g.acts[k]; g.mf = k; g.lider = k;
+  g.ps.forEach(p => { if (p.alive && isMafia(p.role)) { const t = p === novo ? "Você é o novo Mafioso." : novo.name + " é o novo Mafioso."; p.priv.push("Noite " + g.night + ": " + t); if (p.room === r) sendInfo(p, "🗡️", "Máfia", t); } });
+  pushG(r);
+}
+const pushG = r => { sucessao(r); r.g.ps.forEach(p => { if (p.room === r) send(p, view(r.g, p)); }); godView(r); };
 const sendInfo = (c, ic, title, text) => send(c, { type: "info", ic, title, text });
 const announce = (r, ic, title, sub, ms) => r.g.ps.forEach(p => { if (p.room === r) send(p, { type: "ann", ic, title, sub, ms }); });
 function setTimer(r, ms) { const g = r.g; clearTimeout(g.timer); if (g.paused) { g.paused.left = ms; return; } g.until = Date.now() + ms; g.timer = setTimeout(() => advance(r), ms); }
@@ -458,6 +479,7 @@ function onMsg(c, m, conn) {
     if (t) { send(t, { type: "kicked" }); leave(t); }
     return;
   }
+  if (m.type === "nomear" && r && r.g && r.g.nomeando && r.g.nomeando.quem === c) return nomear(r, m.i);
   if (r && r.g && r.g.paused && !["leave", "again"].includes(m.type)) return;
   /* Deus só observa */
   if (r && r.deus === c && !["leave", "again", "godstar", "goddeal"].includes(m.type)) return;
@@ -683,6 +705,7 @@ function onMsg(c, m, conn) {
       break;
     }
     case "leave": leave(c); break;
+    case "nomear": { const g = r && r.g; if (g && g.nomeando && g.nomeando.quem === c) nomear(r, m.i); break; }
     case "kind": {
       const g = r && r.g, k = m.k; if (!g || g.phase !== "setup" || !Number.isInteger(k) || k < 0 || k > 17) return;
       c.house = k; pushG(r); break;

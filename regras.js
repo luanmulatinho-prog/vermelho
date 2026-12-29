@@ -149,9 +149,10 @@
   const CHANCE_CULPA = 0.7, BALAS_XERIFE = 2;
   const vivo = (ps, id) => ps.findIndex(p => p.alive && p.role === id);
   function chefeAtual(ps) {
-    for (const id of ["chefe", "mafioso", "chantagista", "investigador", "encapuzado", "incriminador"]) { const i = vivo(ps, id); if (i >= 0) return i; }
-    return -1;
+    const c = vivo(ps, "chefe"); return c >= 0 ? c : vivo(ps, "mafioso");
   }
+  /* a Máfia ficou sem Chefão e sem Mafioso: quem pode ser nomeado Mafioso */
+  const herdeiros = ps => chefeAtual(ps) >= 0 ? [] : ps.map((p, i) => i).filter(i => ps[i].alive && ehMafia(ps[i].role));
   /* quem comanda o ataque: com o Chefão preso, o Mafioso escolhe o alvo */
   function comando(ps, preso) {
     const c = chefeAtual(ps), m = vivo(ps, "mafioso");
@@ -649,6 +650,6 @@
   : n > 1 ? ["🌅 Ninguém morreu esta noite."].concat(n < NOITES_EM_PAZ ? "🕊️ Já são " + n + " noites seguidas sem mortes. Com " + NOITES_EM_PAZ + ", a Cidade vence." : []) : [];
 
   const api = { FACCOES, PAPEIS, IDS, VAGAS, COMPOSICOES, nome, faccao, categoria, limite, ehMafia, elegiveis, composicoes, problema, opcoes, sortear,
-    disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesAtaque, atacar, dueloBot, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, chefeAtual, luaCheia, podeUivar, uivar, UIVO, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
+    disfarces, disfarcar, eliminar, montarDeus, habilidade, comando, metaDuelos, BALAS_XERIFE, desafiaveis, desafiar, iniciarDuelo, opcoesAtaque, atacar, dueloBot, resolverDuelo, podeAtirar, marcarTiro, avisosPrisao, podeAlvo, herdeiros, chefeAtual, luaCheia, podeUivar, uivar, UIVO, resolverNoite, vencedor, cidadeTemMeios, avisoPaz, tiro, dissecar, lerMao, aplicarNoite, trocar, SAEM, APOIO, CAUSA, NOITES_EM_PAZ };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.REGRAS = api;
 })(this);
