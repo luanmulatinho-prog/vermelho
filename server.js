@@ -707,7 +707,7 @@ function onMsg(c, m, conn) {
     case "leave": leave(c); break;
     case "nomear": { const g = r && r.g; if (g && g.nomeando && g.nomeando.quem === c) nomear(r, m.i); break; }
     case "kind": {
-      const g = r && r.g, k = m.k; if (!g || g.phase !== "setup" || !Number.isInteger(k) || k < 0 || k > 17) return;
+      const g = r && r.g, k = m.k; if (!g || g.phase !== "setup" || !Number.isInteger(k) || k < 0 || k > 19) return;
       c.house = k; pushG(r); break;
     }
     case "whisper": {
